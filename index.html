@@ -136,7 +136,7 @@
     </section>
 
 
-    <!-- ③ 英語の学習メニュー画面 -->
+    <!-- ③ 英語の学習メニュー画面(科目ごとにメニューを自動で作る) -->
     <section id="learning-screen" hidden>
 
       <button id="learning-back-button" class="back-button">
@@ -148,26 +148,31 @@
         <h2 id="learning-title">学習メニュー</h2>
       </section>
 
-      <section class="subjects">
-
-        <button class="subject" data-menu="教科書対策">
-          <span class="subject-icon">📚</span>
-          <span>教科書対策</span>
-          <small>Textbook Study</small>
-        </button>
-
-        <button class="subject" data-menu="単語帳">
-          <span class="subject-icon">📖</span>
-          <span>単語帳</span>
-          <small>Vocabulary</small>
-        </button>
-
+      <section id="learning-list" class="subjects">
       </section>
 
     </section>
 
 
-    <!-- ④ 教科書対策の詳細画面 -->
+    <!-- ③-2 一覧画面(単語帳のカテゴリ、教科書・プリントの一覧など) -->
+    <section id="list-screen" hidden>
+
+      <button id="list-back-button" class="back-button">
+        ← 学習メニューに戻る
+      </button>
+
+      <section class="welcome">
+        <p id="list-label">英語</p>
+        <h2 id="list-title">一覧</h2>
+      </section>
+
+      <section id="list-items" class="subjects">
+      </section>
+
+    </section>
+
+
+    <!-- ④ 詳細画面 -->
     <section id="detail-screen" hidden>
 
       <button id="detail-back-button" class="back-button">
@@ -193,7 +198,69 @@
     </section>
 
 
-    <!-- ⑤ 単語帳選択画面 -->
+    <!-- ④-2 ワークブック(セクション一覧)画面 -->
+    <section id="workbook-screen" hidden>
+
+      <button id="workbook-back-button" class="back-button">
+        ← 教科書・プリントに戻る
+      </button>
+
+      <section class="welcome">
+        <p id="workbook-label">論理・表現 ＞ 教科書・プリント</p>
+        <h2 id="workbook-title">Vision Quest WORKBOOK</h2>
+      </section>
+
+      <p id="workbook-summary" class="note"></p>
+
+      <section id="workbook-sections" class="subjects">
+      </section>
+
+    </section>
+
+
+    <!-- ④-3 並べ替え問題の画面 -->
+    <section id="reorder-screen" hidden>
+
+      <div class="quiz-top">
+        <button id="reorder-quit-button" class="back-button">← やめる</button>
+        <span id="reorder-progress-text" class="quiz-progress-text"></span>
+      </div>
+
+      <div class="progress">
+        <div id="reorder-progress-bar" class="progress-bar"></div>
+      </div>
+
+      <div class="quiz-card">
+        <p class="quiz-label">次の日本語に合うように、語句を並べ替えましょう</p>
+        <p id="reorder-ja" class="quiz-meaning"></p>
+        <p id="reorder-hint" class="note" hidden></p>
+        <p class="quiz-label">あなたの答え(語句をタップすると戻せます)</p>
+        <div id="reorder-answer" class="reorder-answer"></div>
+      </div>
+
+      <!-- 語句を選ぶエリア -->
+      <div id="reorder-input-area">
+        <div id="reorder-pool" class="reorder-pool"></div>
+        <p id="reorder-message" class="note"></p>
+        <div class="button-row">
+          <button id="reorder-check-button" class="primary-button">答える</button>
+          <button id="reorder-clear-button" class="secondary-button">やり直す</button>
+          <button id="reorder-giveup-button" class="secondary-button">わからない</button>
+        </div>
+      </div>
+
+      <!-- 結果表示 -->
+      <div id="reorder-feedback" class="feedback" hidden>
+        <p id="reorder-feedback-title" class="feedback-title"></p>
+        <p id="reorder-feedback-answer" class="feedback-word"></p>
+        <p id="reorder-feedback-note" class="note"></p>
+        <button id="reorder-next-button" class="primary-button">次へ</button>
+      </div>
+
+    </section>
+
+
+    <!-- ⑤ 単語帳選択画面(最初の画面の単語帳) -->
     <section id="vocabulary-screen" hidden>
 
       <button id="vocabulary-back-button" class="back-button">
@@ -398,6 +465,7 @@
 
   <!-- JavaScript -->
   <script src="words.js"></script>
+  <script src="workbook.js"></script>
   <script src="app.js"></script>
 
 </body>

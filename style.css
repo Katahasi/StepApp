@@ -120,6 +120,7 @@ main {
   color: #25283b;
   font-size: 17px;
   font-weight: bold;
+  text-align: left;
   cursor: pointer;
   transition: 0.2s;
 }
@@ -702,6 +703,7 @@ button.menu-card:hover {
   margin: 0 0 10px;
   font-size: 20px;
   font-weight: bold;
+  line-height: 1.6;
 }
 
 .feedback-sentence {
@@ -713,6 +715,76 @@ button.menu-card:hover {
 .feedback .primary-button {
   width: 100%;
   margin-top: 6px;
+}
+
+/* ===== 並べ替え問題 ===== */
+
+.reorder-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 12px;
+  border: 2px dashed #d9dbe6;
+  border-radius: 14px;
+  background: #fafbff;
+  transition: 0.2s;
+}
+
+.reorder-answer.has-chips {
+  border-style: solid;
+  border-color: #a6a9ff;
+}
+
+.reorder-answer.correct {
+  border-color: #1f9d62;
+  background: #e8f7ef;
+}
+
+.reorder-answer.wrong {
+  border-color: #d64545;
+  background: #fdecec;
+}
+
+.reorder-placeholder {
+  color: #a0a3b1;
+  font-size: 13px;
+}
+
+.reorder-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  margin-bottom: 4px;
+}
+
+.reorder-chip {
+  padding: 10px 14px;
+  border: 1px solid #d9dbe6;
+  border-radius: 12px;
+  background: white;
+  color: #25283b;
+  font-size: 16px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.reorder-chip:hover:not(:disabled) {
+  border-color: #a6a9ff;
+  transform: translateY(-2px);
+}
+
+.reorder-chip.picked {
+  border-color: #6366f1;
+  background: #e8e9ff;
+  color: #4f52d9;
+}
+
+.reorder-chip:disabled {
+  cursor: default;
 }
 
 /* ===== セット結果 ===== */

@@ -7,7 +7,10 @@ const userScreen = document.getElementById("user-screen");
 const subjectScreen = document.getElementById("subject-screen");
 const courseScreen = document.getElementById("course-screen");
 const learningScreen = document.getElementById("learning-screen");
+const listScreen = document.getElementById("list-screen");
 const detailScreen = document.getElementById("detail-screen");
+const workbookScreen = document.getElementById("workbook-screen");
+const reorderScreen = document.getElementById("reorder-screen");
 const vocabularyScreen = document.getElementById("vocabulary-screen");
 const targetScreen = document.getElementById("target-screen");
 const wordsScreen = document.getElementById("words-screen");
@@ -19,13 +22,46 @@ const courseList = document.getElementById("course-list");
 
 const learningTitle = document.getElementById("learning-title");
 const learningSubjectLabel = document.getElementById("learning-subject-label");
+const learningList = document.getElementById("learning-list");
+
+const listLabel = document.getElementById("list-label");
+const listTitle = document.getElementById("list-title");
+const listItems = document.getElementById("list-items");
+const listBackButton = document.getElementById("list-back-button");
 
 const detailTitle = document.getElementById("detail-title");
 const detailSubjectLabel = document.getElementById("detail-subject-label");
 const detailDescription = document.getElementById("detail-description");
+const detailBackButton = document.getElementById("detail-back-button");
 
 const mainVocabularyButton = document.getElementById("main-vocabulary-button");
 const vocabularyBackButton = document.getElementById("vocabulary-back-button");
+
+// ワークブック(セクション一覧)
+const workbookBackButton = document.getElementById("workbook-back-button");
+const workbookLabel = document.getElementById("workbook-label");
+const workbookTitle = document.getElementById("workbook-title");
+const workbookSummary = document.getElementById("workbook-summary");
+const workbookSections = document.getElementById("workbook-sections");
+
+// 並べ替え問題
+const reorderQuitButton = document.getElementById("reorder-quit-button");
+const reorderProgressText = document.getElementById("reorder-progress-text");
+const reorderProgressBar = document.getElementById("reorder-progress-bar");
+const reorderJa = document.getElementById("reorder-ja");
+const reorderHint = document.getElementById("reorder-hint");
+const reorderAnswerBox = document.getElementById("reorder-answer");
+const reorderInputArea = document.getElementById("reorder-input-area");
+const reorderPool = document.getElementById("reorder-pool");
+const reorderMessage = document.getElementById("reorder-message");
+const reorderCheckButton = document.getElementById("reorder-check-button");
+const reorderClearButton = document.getElementById("reorder-clear-button");
+const reorderGiveUpButton = document.getElementById("reorder-giveup-button");
+const reorderFeedback = document.getElementById("reorder-feedback");
+const reorderFeedbackTitle = document.getElementById("reorder-feedback-title");
+const reorderFeedbackAnswer = document.getElementById("reorder-feedback-answer");
+const reorderFeedbackNote = document.getElementById("reorder-feedback-note");
+const reorderNextButton = document.getElementById("reorder-next-button");
 
 // ユーザー関連
 const userBar = document.getElementById("user-bar");
@@ -134,7 +170,10 @@ const STORAGE_DATA_PREFIX = "studyapp:data:";
 // ---------- 状態 ----------
 let selectedSubject = "";
 let selectedCourse = "";
-let vocabularyReturnTo = showSubjects;
+let detailReturnTo = showLearningMenu;   // 詳細画面の「戻る」で戻る先
+let workbookReturnTo = showLearningMenu; // ワークブック画面の「戻る」で戻る先
+let activeWorkbookId = null;             // 開いているワークブック
+let reorder = null;                      // 並べ替え問題の状態
 
 let users = [];
 let currentUser = null;
@@ -160,6 +199,41 @@ const courses = {
   "数学": ["数学Ⅰ", "数学Ⅱ", "数学Ⅲ", "数学A", "数学B", "数学C"],
   "理科": ["物理", "化学", "生物", "地学"],
   "社会": ["地理", "歴史", "公民"]
+};
+
+// 英語の科目ごとの学習メニュー
+// children がある項目は、押すと一覧画面が開く。ない項目は、そのまま詳細画面が開く。
+// workbook がある項目は、workbook.js の問題(並べ替え)が開く。
+// メニューを増やす・名前を変えるときは、ここを書き換えます。
+const learningMenus = {
+  "英語コミュニケーション": [
+    {
+      title: "教科書対策",
+      sub: "Textbook Study",
+      icon: "📚"
+    },
+    {
+      // 最初の画面の単語帳(ターゲット1900)とは別のものです
+      title: "単語帳",
+      sub: "Vocabulary",
+      icon: "📖",
+      children: [
+        { title: "テスト範囲", sub: "Test Range", icon: "📝" }
+      ]
+    }
+  ],
+  "論理・表現": [
+    {
+      title: "教科書・プリント",
+      sub: "Textbook & Prints",
+      icon: "📚",
+      children: [
+        { title: "Vision Quest WORKBOOK", icon: "📕", workbook: "vision-quest" },
+        { title: "View Point Basic", icon: "📗" },
+        { title: "期末対策プリント", icon: "🗒️" }
+      ]
+    }
+  ]
 };
 
 // ============================================================
@@ -211,7 +285,8 @@ function defaultUserData() {
   return {
     dayOffset: 0,
     testSlot: null, // テスト用: null(自動) / "am" / "pm"
-    target1900: defaultTargetData()
+    target1900: defaultTargetData(),
+    workbook: {}    // ワークブックの記録(ワークブックごと)
   };
 }
 
@@ -221,10 +296,12 @@ function loadUserData(name) {
 
   const t = data.target1900 || {};
 
-  // 単語データが差し替わっているときは、古い記録を引き継がない
+  // 単語データが差し替わっているときは、単語の記録だけ引き継がない
   // (別の単語に学習記録が結びついてしまうのを防ぐため)
   if (t.version !== TARGET1900_VERSION) {
-    return defaultUserData();
+    const fresh = defaultUserData();
+    fresh.workbook = data.workbook || {};
+    return fresh;
   }
 
   return {
@@ -234,7 +311,8 @@ function loadUserData(name) {
       version: TARGET1900_VERSION,
       words: t.words || {},
       plan: t.plan || null
-    }
+    },
+    workbook: data.workbook || {}
   };
 }
 
@@ -324,12 +402,39 @@ function hideAllScreens() {
   subjectScreen.hidden = true;
   courseScreen.hidden = true;
   learningScreen.hidden = true;
+  listScreen.hidden = true;
   detailScreen.hidden = true;
+  workbookScreen.hidden = true;
+  reorderScreen.hidden = true;
   vocabularyScreen.hidden = true;
   targetScreen.hidden = true;
   wordsScreen.hidden = true;
   quizScreen.hidden = true;
   setResultScreen.hidden = true;
+}
+
+// メニュー用のカードボタンを作る(sub は省略できる)
+function createMenuCard(title, sub, icon, onClick) {
+  const button = document.createElement("button");
+  button.className = "subject";
+
+  const iconSpan = document.createElement("span");
+  iconSpan.className = "subject-icon";
+  iconSpan.textContent = icon;
+  button.appendChild(iconSpan);
+
+  const titleSpan = document.createElement("span");
+  titleSpan.textContent = title;
+  button.appendChild(titleSpan);
+
+  if (sub) {
+    const small = document.createElement("small");
+    small.textContent = sub;
+    button.appendChild(small);
+  }
+
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 // 最初の画面
@@ -350,19 +455,7 @@ function showCourses(subject) {
   courseList.innerHTML = "";
 
   courses[subject].forEach((course) => {
-    const button = document.createElement("button");
-
-    button.className = "subject";
-    button.innerHTML = `
-      <span class="subject-icon">📘</span>
-      <span></span>
-      <small></small>
-    `;
-
-    button.querySelector("span:nth-child(2)").textContent = course;
-    button.querySelector("small").textContent = subject;
-
-    button.addEventListener("click", () => {
+    const card = createMenuCard(course, subject, "📘", () => {
       selectedCourse = course;
 
       if (subject === "英語") {
@@ -372,41 +465,86 @@ function showCourses(subject) {
       }
     });
 
-    courseList.appendChild(button);
+    courseList.appendChild(card);
   });
 
   window.scrollTo(0, 0);
 }
 
-// 英語の学習メニュー
+// 英語の学習メニュー(科目ごとに learningMenus から作る)
 function showLearningMenu() {
   hideAllScreens();
   learningScreen.hidden = false;
 
   learningSubjectLabel.textContent = selectedSubject;
   learningTitle.textContent = selectedCourse;
+  learningList.innerHTML = "";
+
+  const menus = learningMenus[selectedCourse] || [];
+  menus.forEach((item) => {
+    const card = createMenuCard(item.title, item.sub, item.icon, () => openMenuItem(item));
+    learningList.appendChild(card);
+  });
 
   window.scrollTo(0, 0);
 }
 
-// 教科書対策の詳細
-function showDetail(menu) {
+// 学習メニューの項目を開く
+function openMenuItem(item) {
+  if (item.children) {
+    showList(item);
+  } else {
+    showDetail(item.title, [selectedCourse], showLearningMenu, "学習メニュー");
+  }
+}
+
+// 一覧画面(単語帳のカテゴリ、教科書・プリントの一覧など)
+function showList(parent) {
+  hideAllScreens();
+  listScreen.hidden = false;
+
+  listLabel.textContent = selectedCourse;
+  listTitle.textContent = parent.title;
+  listItems.innerHTML = "";
+
+  parent.children.forEach((child) => {
+    const card = createMenuCard(child.title, child.sub, child.icon, () => {
+      if (child.workbook) {
+        // 並べ替え問題のワークブック
+        showWorkbook(child.workbook, [selectedCourse, parent.title], parent.title, () => showList(parent));
+      } else {
+        showDetail(
+          child.title,
+          [selectedCourse, parent.title],
+          () => showList(parent),
+          parent.title
+        );
+      }
+    });
+    listItems.appendChild(card);
+  });
+
+  window.scrollTo(0, 0);
+}
+
+// 詳細画面
+// trail: 上に表示する道筋 / returnTo: 戻る先の関数 / returnLabel: 戻るボタンの名前
+function showDetail(title, trail, returnTo, returnLabel) {
   hideAllScreens();
   detailScreen.hidden = false;
 
-  detailSubjectLabel.textContent = selectedCourse + " ＞ " + menu;
-  detailTitle.textContent = menu;
-  detailDescription.textContent = menu;
+  detailReturnTo = returnTo;
+  detailBackButton.textContent = "← " + returnLabel + "に戻る";
+
+  detailSubjectLabel.textContent = trail.join(" ＞ ");
+  detailTitle.textContent = title;
+  detailDescription.textContent = title;
 
   window.scrollTo(0, 0);
 }
 
-// 単語帳一覧画面(returnTo: 戻るボタンで戻る先の関数)
-function showVocabulary(returnTo) {
-  if (returnTo) {
-    vocabularyReturnTo = returnTo;
-  }
-
+// 単語帳一覧画面(最初の画面の単語帳。ターゲット1900はここから開く)
+function showVocabulary() {
   hideAllScreens();
   vocabularyScreen.hidden = false;
   window.scrollTo(0, 0);
@@ -1227,6 +1365,309 @@ function showSetResult() {
 }
 
 // ============================================================
+// ワークブック(並べ替え問題)
+// ============================================================
+
+// ワークブックの学習記録(ユーザーごと)
+// items[問題id] = { done: 終えたか, firstTry: 1回目で正解したか, tries: 答えた回数 }
+function getWorkbookRecord(wbId) {
+  if (!userData.workbook) {
+    userData.workbook = {};
+  }
+  if (!userData.workbook[wbId]) {
+    userData.workbook[wbId] = { items: {} };
+  }
+  return userData.workbook[wbId];
+}
+
+// セクションの問題(idがなければ「セクションid-番号」を付ける)
+function sectionProblems(section) {
+  return section.problems.map((p, i) =>
+    Object.assign({}, p, { pid: p.id || section.id + "-" + (i + 1) })
+  );
+}
+
+function isProblemDone(rec, pid) {
+  return !!(rec.items[pid] && rec.items[pid].done);
+}
+
+// セクション一覧画面
+// trail: 上に表示する道筋 / returnLabel: 戻るボタンの名前 / returnTo: 戻る先の関数
+function showWorkbook(wbId, trail, returnLabel, returnTo) {
+  activeWorkbookId = wbId;
+
+  if (returnTo) {
+    workbookReturnTo = returnTo;
+    workbookBackButton.textContent = "← " + returnLabel + "に戻る";
+    workbookLabel.textContent = trail.join(" ＞ ");
+  }
+
+  hideAllScreens();
+  workbookScreen.hidden = false;
+  renderWorkbook();
+  window.scrollTo(0, 0);
+}
+
+function renderWorkbook() {
+  const wb = WORKBOOKS[activeWorkbookId];
+  const rec = getWorkbookRecord(activeWorkbookId);
+
+  workbookTitle.textContent = wb.title;
+  workbookSections.innerHTML = "";
+
+  let total = 0;
+  let done = 0;
+
+  wb.sections.forEach((section) => {
+    const problems = sectionProblems(section);
+    const doneCount = problems.filter((p) => isProblemDone(rec, p.pid)).length;
+
+    total += problems.length;
+    done += doneCount;
+
+    const card = createMenuCard(
+      section.title,
+      doneCount + " / " + problems.length + " 問 完了",
+      "📖",
+      () => startReorder(section.id)
+    );
+    workbookSections.appendChild(card);
+  });
+
+  if (total === 0) {
+    workbookSummary.textContent = "問題はまだ登録されていません。";
+  } else {
+    workbookSummary.textContent = "全 " + total + " 問のうち、" + done + " 問が完了しています。";
+  }
+}
+
+// セクションを始める(終えていない最初の問題から。全部終えていれば最初から)
+function startReorder(sectionId) {
+  const wb = WORKBOOKS[activeWorkbookId];
+  const section = wb.sections.find((s) => s.id === sectionId);
+  if (!section) return;
+
+  const problems = sectionProblems(section);
+  if (problems.length === 0) return;
+
+  const rec = getWorkbookRecord(activeWorkbookId);
+  let start = problems.findIndex((p) => !isProblemDone(rec, p.pid));
+  if (start < 0) start = 0;
+
+  reorder = {
+    section: section,
+    problems: problems,
+    index: start,
+    firstTryCount: 0,   // このセクションを今回解いた中での「1回目で正解」の数
+    answeredCount: 0,   // 今回解き終えた問題の数
+    chips: [],          // 並べ替える語句(シャッフル済み)
+    selected: [],       // 答えとして並べた語句のid
+    attempts: 0,
+    phase: "answer"     // answer → result
+  };
+
+  hideAllScreens();
+  reorderScreen.hidden = false;
+  loadReorder();
+  window.scrollTo(0, 0);
+}
+
+function loadReorder() {
+  const p = reorder.problems[reorder.index];
+  const total = reorder.problems.length;
+
+  // 語句は words があればそれを、なければ answer をスペースで区切って使う
+  const tokens = p.words ? p.words.slice() : p.answer.trim().split(/\s+/);
+  const chips = tokens.map((text, i) => ({ id: i, text: text }));
+
+  // 正解と同じ並びで出ないようにシャッフルする
+  let order = shuffle(chips);
+  for (let k = 0; k < 10 && chips.length > 1 && order.every((c, i) => c.id === i); k++) {
+    order = shuffle(chips);
+  }
+
+  reorder.chips = order;
+  reorder.selected = [];
+  reorder.attempts = 0;
+  reorder.phase = "answer";
+
+  reorderProgressText.textContent =
+    reorder.section.title + "　" + (reorder.index + 1) + " / " + total + " 問";
+  reorderProgressBar.style.width = (reorder.index / total * 100) + "%";
+
+  reorderJa.textContent = p.ja;
+
+  if (p.hint) {
+    reorderHint.textContent = p.hint;
+    reorderHint.hidden = false;
+  } else {
+    reorderHint.hidden = true;
+  }
+
+  reorderMessage.textContent = "";
+  reorderAnswerBox.className = "reorder-answer";
+  reorderInputArea.hidden = false;
+  reorderFeedback.hidden = true;
+
+  renderReorder();
+}
+
+function chipTextById(id) {
+  const chip = reorder.chips.find((c) => c.id === id);
+  return chip ? chip.text : "";
+}
+
+// 並べた語句と、残りの語句を描画する
+function renderReorder() {
+  const locked = reorder.phase !== "answer";
+
+  reorderAnswerBox.innerHTML = "";
+  reorderAnswerBox.classList.toggle("has-chips", reorder.selected.length > 0);
+
+  if (reorder.selected.length === 0) {
+    const placeholder = document.createElement("span");
+    placeholder.className = "reorder-placeholder";
+    placeholder.textContent = "下の語句をタップして並べます";
+    reorderAnswerBox.appendChild(placeholder);
+  }
+
+  reorder.selected.forEach((id) => {
+    const button = document.createElement("button");
+    button.className = "reorder-chip picked";
+    button.textContent = chipTextById(id);
+    button.disabled = locked;
+    button.addEventListener("click", () => unpickChip(id));
+    reorderAnswerBox.appendChild(button);
+  });
+
+  reorderPool.innerHTML = "";
+  reorder.chips.forEach((chip) => {
+    if (reorder.selected.includes(chip.id)) return;
+
+    const button = document.createElement("button");
+    button.className = "reorder-chip";
+    button.textContent = chip.text;
+    button.disabled = locked;
+    button.addEventListener("click", () => pickChip(chip.id));
+    reorderPool.appendChild(button);
+  });
+}
+
+function pickChip(id) {
+  if (!reorder || reorder.phase !== "answer") return;
+  reorder.selected.push(id);
+  reorderMessage.textContent = "";
+  reorderAnswerBox.classList.remove("wrong");
+  renderReorder();
+}
+
+function unpickChip(id) {
+  if (!reorder || reorder.phase !== "answer") return;
+  reorder.selected = reorder.selected.filter((x) => x !== id);
+  reorderMessage.textContent = "";
+  reorderAnswerBox.classList.remove("wrong");
+  renderReorder();
+}
+
+function clearReorder() {
+  if (!reorder || reorder.phase !== "answer") return;
+  reorder.selected = [];
+  reorderMessage.textContent = "";
+  reorderAnswerBox.classList.remove("wrong");
+  renderReorder();
+}
+
+// 大文字・小文字と余分なスペースの違いは、同じ答えとして扱う
+function normalizeSentence(s) {
+  return s.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function checkReorder() {
+  if (!reorder || reorder.phase !== "answer") return;
+
+  if (reorder.selected.length < reorder.chips.length) {
+    reorderMessage.textContent = "すべての語句を並べてください。";
+    return;
+  }
+
+  const p = reorder.problems[reorder.index];
+  const built = reorder.selected.map(chipTextById).join(" ");
+  const answers = [p.answer].concat(p.alts || []);
+  const ok = answers.some((a) => normalizeSentence(a) === normalizeSentence(built));
+
+  reorder.attempts += 1;
+
+  if (ok) {
+    finishReorder(reorder.attempts === 1, false);
+  } else {
+    reorderAnswerBox.classList.add("wrong");
+    reorderMessage.textContent = "❌ おしい！ 語句を入れ替えて、もう一度答えてみましょう。";
+  }
+}
+
+// 「わからない」(答えを見る)
+function giveUpReorder() {
+  if (!reorder || reorder.phase !== "answer") return;
+  finishReorder(false, true);
+}
+
+// 1問を終えて、記録して、答えを表示する
+function finishReorder(firstTry, gaveUp) {
+  const p = reorder.problems[reorder.index];
+  const rec = getWorkbookRecord(activeWorkbookId);
+
+  rec.items[p.pid] = { done: true, firstTry: firstTry, tries: reorder.attempts };
+  saveUserData();
+
+  reorder.phase = "result";
+  reorder.answeredCount += 1;
+  if (firstTry) reorder.firstTryCount += 1;
+
+  reorderAnswerBox.classList.remove("wrong");
+  reorderAnswerBox.classList.add(gaveUp ? "wrong" : "correct");
+
+  reorderInputArea.hidden = true;
+  reorderFeedback.hidden = false;
+  renderReorder();
+
+  if (gaveUp) {
+    reorderFeedbackTitle.textContent = "❌ 答えはこちら";
+    reorderFeedbackTitle.className = "feedback-title ng";
+  } else if (firstTry) {
+    reorderFeedbackTitle.textContent = "⭕ 正解！";
+    reorderFeedbackTitle.className = "feedback-title ok";
+  } else {
+    reorderFeedbackTitle.textContent = "⭕ 正解！(" + reorder.attempts + "回目)";
+    reorderFeedbackTitle.className = "feedback-title ok";
+  }
+
+  reorderFeedbackAnswer.textContent = p.answer;
+
+  let note = p.note ? p.note : "";
+  const isLast = reorder.index + 1 >= reorder.problems.length;
+  if (isLast) {
+    const summary =
+      "このセクションの結果: 1回目で正解 " + reorder.firstTryCount + " / " + reorder.answeredCount + " 問";
+    note = note ? note + "　" + summary : summary;
+  }
+  reorderFeedbackNote.textContent = note;
+
+  reorderNextButton.textContent = isLast ? "セクション一覧に戻る" : "次へ";
+  reorderFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function nextReorder() {
+  if (!reorder || reorder.phase !== "result") return;
+
+  if (reorder.index + 1 < reorder.problems.length) {
+    reorder.index += 1;
+    loadReorder();
+  } else {
+    showWorkbook(activeWorkbookId);
+  }
+}
+
+// ============================================================
 // イベント登録
 // ============================================================
 
@@ -1246,32 +1687,30 @@ document.querySelectorAll(".subject[data-subject]").forEach((button) => {
 // 教科選択に戻る
 document.getElementById("back-button").addEventListener("click", showSubjects);
 
-// 英語の学習メニュー
-document.querySelectorAll("[data-menu]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const menu = button.dataset.menu;
-
-    if (menu === "単語帳") {
-      showVocabulary(showLearningMenu);
-    } else {
-      showDetail(menu);
-    }
-  });
-});
-
 // 科目選択に戻る
 document.getElementById("learning-back-button").addEventListener("click", () => {
   showCourses(selectedSubject);
 });
 
-// 学習メニューに戻る
-document.getElementById("detail-back-button").addEventListener("click", showLearningMenu);
+// 一覧画面から学習メニューに戻る
+listBackButton.addEventListener("click", showLearningMenu);
 
-// 最初の画面から単語帳を開く
-mainVocabularyButton.addEventListener("click", () => showVocabulary(showSubjects));
+// 詳細画面から戻る(戻る先は、開いたときに決まる)
+detailBackButton.addEventListener("click", () => detailReturnTo());
 
-// 単語帳画面から戻る
-vocabularyBackButton.addEventListener("click", () => vocabularyReturnTo());
+// ワークブック
+workbookBackButton.addEventListener("click", () => workbookReturnTo());
+reorderQuitButton.addEventListener("click", () => showWorkbook(activeWorkbookId));
+reorderCheckButton.addEventListener("click", checkReorder);
+reorderClearButton.addEventListener("click", clearReorder);
+reorderGiveUpButton.addEventListener("click", giveUpReorder);
+reorderNextButton.addEventListener("click", nextReorder);
+
+// 最初の画面から単語帳(ターゲット1900)を開く
+mainVocabularyButton.addEventListener("click", showVocabulary);
+
+// 単語帳画面から最初の画面に戻る
+vocabularyBackButton.addEventListener("click", showSubjects);
 
 // 単語帳を選択
 document.querySelectorAll("[data-vocabulary]").forEach((button) => {
@@ -1295,7 +1734,7 @@ userNameInput.addEventListener("keydown", (e) => {
 });
 
 // ターゲット1900ホーム
-targetBackButton.addEventListener("click", () => showVocabulary());
+targetBackButton.addEventListener("click", showVocabulary);
 startQuizButton.addEventListener("click", startQuiz);
 
 // 単語の状況: 数字のボタンから、その項目の一覧を開く
@@ -1356,16 +1795,30 @@ setHomeButton.addEventListener("click", showTargetHome);
 
 // Enterキー(入力中は「答える」、結果表示中は「次へ」)
 document.addEventListener("keydown", (e) => {
-  if (quizScreen.hidden || !current) return;
   if (e.key !== "Enter" || e.isComposing) return;
   if (e.target.tagName === "BUTTON") return;
 
-  if (current.phase === "input") {
-    e.preventDefault();
-    submitTyped();
-  } else if (current.phase === "result") {
-    e.preventDefault();
-    goNext();
+  // 単語のクイズ
+  if (!quizScreen.hidden && current) {
+    if (current.phase === "input") {
+      e.preventDefault();
+      submitTyped();
+    } else if (current.phase === "result") {
+      e.preventDefault();
+      goNext();
+    }
+    return;
+  }
+
+  // 並べ替え問題
+  if (!reorderScreen.hidden && reorder) {
+    if (reorder.phase === "answer") {
+      e.preventDefault();
+      checkReorder();
+    } else if (reorder.phase === "result") {
+      e.preventDefault();
+      nextReorder();
+    }
   }
 });
 
