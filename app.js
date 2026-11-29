@@ -37,20 +37,25 @@ const detailBackButton = document.getElementById("detail-back-button");
 const mainVocabularyButton = document.getElementById("main-vocabulary-button");
 const vocabularyBackButton = document.getElementById("vocabulary-back-button");
 
-// ワークブック(セクション一覧)
+// ワークブック(セクション一覧・苦手特訓)
 const workbookBackButton = document.getElementById("workbook-back-button");
 const workbookLabel = document.getElementById("workbook-label");
 const workbookTitle = document.getElementById("workbook-title");
 const workbookSummary = document.getElementById("workbook-summary");
 const workbookSections = document.getElementById("workbook-sections");
+const workbookTraining = document.getElementById("workbook-training");
+const workbookTrainingText = document.getElementById("workbook-training-text");
+const workbookTrainingButton = document.getElementById("workbook-training-button");
 
 // 並べ替え問題
 const reorderQuitButton = document.getElementById("reorder-quit-button");
 const reorderProgressText = document.getElementById("reorder-progress-text");
 const reorderProgressBar = document.getElementById("reorder-progress-bar");
 const reorderJa = document.getElementById("reorder-ja");
-const reorderHint = document.getElementById("reorder-hint");
+const reorderLabel = document.getElementById("reorder-label");
 const reorderAnswerBox = document.getElementById("reorder-answer");
+const reorderHelp = document.getElementById("reorder-help");
+const reorderHelpText = document.getElementById("reorder-help-text");
 const reorderInputArea = document.getElementById("reorder-input-area");
 const reorderPool = document.getElementById("reorder-pool");
 const reorderMessage = document.getElementById("reorder-message");
@@ -60,6 +65,10 @@ const reorderGiveUpButton = document.getElementById("reorder-giveup-button");
 const reorderFeedback = document.getElementById("reorder-feedback");
 const reorderFeedbackTitle = document.getElementById("reorder-feedback-title");
 const reorderFeedbackAnswer = document.getElementById("reorder-feedback-answer");
+const reorderExplain = document.getElementById("reorder-explain");
+const reorderExplainText = document.getElementById("reorder-explain-text");
+const reorderExplainButton = document.getElementById("reorder-explain-button");
+const reorderFeedbackWeak = document.getElementById("reorder-feedback-weak");
 const reorderFeedbackNote = document.getElementById("reorder-feedback-note");
 const reorderNextButton = document.getElementById("reorder-next-button");
 
@@ -127,7 +136,7 @@ const setResultList = document.getElementById("set-result-list");
 const setNextButton = document.getElementById("set-next-button");
 const setHomeButton = document.getElementById("set-home-button");
 
-// ---------- 設定 ----------
+// ---------- 設定(単語帳) ----------
 const SET_SIZE = 5;                              // 1セットの問題数
 const MAX_SETS = 6;                              // 1つの時間帯の最大セット数
 const DAILY_MAX = SET_SIZE * MAX_SETS;           // 1つの時間帯の最大問題数(30)
@@ -161,6 +170,14 @@ const WEAK_UP_CHOICE_WRONG = 1;                  // 4択でも間違えたとき
 const WEAK_DOWN = 1;                             // 正解で下がる苦手度
 const WEAK_THRESHOLD = 4;                        // 「苦手」とみなす苦手度
 const MASTERED_LEVEL = 4;                        // 「定着」とみなすレベル
+
+// ---------- 設定(ワークブックの苦手度) ----------
+const WB_WEAK_GIVEUP = 2;      // 「わからない」で答えを見たときに上がる苦手度
+const WB_WEAK_ASSISTED = 1;    // ヒントを使った・やり直した(でも解けた)ときに上がる苦手度
+const WB_WEAK_DOWN = 1;        // ヒントなし・1回目で正解したときに下がる苦手度
+const WB_WEAK_MAX = 10;        // 苦手度の上限
+const WB_WEAK_THRESHOLD = 1;   // この値以上の問題を「苦手」とする(苦手特訓の対象)
+const WB_TRAINING_SIZE = 10;   // 苦手特訓1回の最大問題数
 
 // ---------- 保存キー ----------
 const STORAGE_USERS_KEY = "studyapp:users";
@@ -649,7 +666,7 @@ function deleteUser(name) {
 }
 
 // ============================================================
-// 忘却曲線と苦手度
+// 忘却曲線と苦手度(単語帳)
 // ============================================================
 
 // 結果を単語の記録に反映する
@@ -1369,7 +1386,10 @@ function showSetResult() {
 // ============================================================
 
 // ワークブックの学習記録(ユーザーごと)
-// items[問題id] = { done: 終えたか, firstTry: 1回目で正解したか, tries: 答えた回数 }
+// items[問題id] = {
+//   done: 終えたか, firstTry: ヒントなしで1回目に正解したか, tries: 答えた回数,
+//   weak: 苦手度, hintUsed: ヒントを使ったか, gaveUp: 答えを見たか
+// }
 function getWorkbookRecord(wbId) {
   if (!userData.workbook) {
     userData.workbook = {};
@@ -1383,12 +1403,41 @@ function getWorkbookRecord(wbId) {
 // セクションの問題(idがなければ「セクションid-番号」を付ける)
 function sectionProblems(section) {
   return section.problems.map((p, i) =>
-    Object.assign({}, p, { pid: p.id || section.id + "-" + (i + 1) })
+    Object.assign({}, p, {
+      pid: p.id || section.id + "-" + (i + 1),
+      sectionId: section.id,
+      sectionTitle: section.title
+    })
   );
 }
 
 function isProblemDone(rec, pid) {
   return !!(rec.items[pid] && rec.items[pid].done);
+}
+
+function weakOfItem(item) {
+  return item && item.weak ? item.weak : 0;
+}
+
+function isWeakItem(item) {
+  return !!(item && item.done && weakOfItem(item) >= WB_WEAK_THRESHOLD);
+}
+
+// ワークブック全体の「苦手な問題」
+function collectWeakProblems() {
+  const wb = WORKBOOKS[activeWorkbookId];
+  const rec = getWorkbookRecord(activeWorkbookId);
+  const list = [];
+
+  wb.sections.forEach((section) => {
+    sectionProblems(section).forEach((p) => {
+      if (isWeakItem(rec.items[p.pid])) {
+        list.push(p);
+      }
+    });
+  });
+
+  return list;
 }
 
 // セクション一覧画面
@@ -1421,16 +1470,17 @@ function renderWorkbook() {
   wb.sections.forEach((section) => {
     const problems = sectionProblems(section);
     const doneCount = problems.filter((p) => isProblemDone(rec, p.pid)).length;
+    const weakCount = problems.filter((p) => isWeakItem(rec.items[p.pid])).length;
 
     total += problems.length;
     done += doneCount;
 
-    const card = createMenuCard(
-      section.title,
-      doneCount + " / " + problems.length + " 問 完了",
-      "📖",
-      () => startReorder(section.id)
-    );
+    let sub = doneCount + " / " + problems.length + " 問 完了";
+    if (weakCount > 0) {
+      sub += "　🔥 苦手 " + weakCount;
+    }
+
+    const card = createMenuCard(section.title, sub, "📖", () => startReorder(section.id));
     workbookSections.appendChild(card);
   });
 
@@ -1438,6 +1488,25 @@ function renderWorkbook() {
     workbookSummary.textContent = "問題はまだ登録されていません。";
   } else {
     workbookSummary.textContent = "全 " + total + " 問のうち、" + done + " 問が完了しています。";
+  }
+
+  // 苦手特訓
+  const weakList = collectWeakProblems();
+  workbookTraining.hidden = total === 0;
+
+  if (weakList.length === 0) {
+    workbookTrainingText.textContent =
+      "苦手な問題はまだありません。「わからない」を押した問題や、ヒントが必要だった問題、" +
+      "何度も間違えた問題が、ここに集まります。";
+    workbookTrainingButton.textContent = "苦手特訓を始める";
+    workbookTrainingButton.disabled = true;
+  } else {
+    const n = Math.min(weakList.length, WB_TRAINING_SIZE);
+    workbookTrainingText.textContent =
+      "苦手な問題が " + weakList.length + " 問あります。苦手度の高い順に、1回で最大 " +
+      WB_TRAINING_SIZE + " 問ずつ出題します。ヒントなしで1回で正解すると、苦手度が下がります。";
+    workbookTrainingButton.textContent = "苦手特訓を始める(" + n + "問)";
+    workbookTrainingButton.disabled = false;
   }
 }
 
@@ -1454,15 +1523,38 @@ function startReorder(sectionId) {
   let start = problems.findIndex((p) => !isProblemDone(rec, p.pid));
   if (start < 0) start = 0;
 
+  beginReorder(problems, section.title, "section", start);
+}
+
+// 苦手特訓を始める(苦手度の高い順に、最大 WB_TRAINING_SIZE 問)
+function startTraining() {
+  const weakList = collectWeakProblems();
+  if (weakList.length === 0) return;
+
+  const rec = getWorkbookRecord(activeWorkbookId);
+  const sorted = shuffle(weakList).sort(
+    (a, b) => weakOfItem(rec.items[b.pid]) - weakOfItem(rec.items[a.pid])
+  );
+
+  beginReorder(sorted.slice(0, WB_TRAINING_SIZE), "苦手特訓", "training", 0);
+}
+
+// 並べ替え問題を始める
+// mode: "section"(セクション) / "training"(苦手特訓)
+function beginReorder(problems, title, mode, startIndex) {
   reorder = {
-    section: section,
+    title: title,
+    mode: mode,
     problems: problems,
-    index: start,
-    firstTryCount: 0,   // このセクションを今回解いた中での「1回目で正解」の数
+    index: startIndex,
+    firstTryCount: 0,   // 今回解いた中で、ヒントなし・1回目で正解した数
     answeredCount: 0,   // 今回解き終えた問題の数
+    clearedCount: 0,    // 今回、苦手を克服した問題の数
     chips: [],          // 並べ替える語句(シャッフル済み)
     selected: [],       // 答えとして並べた語句のid
     attempts: 0,
+    hintShown: false,
+    hintUsed: false,
     phase: "answer"     // answer → result
   };
 
@@ -1489,25 +1581,36 @@ function loadReorder() {
   reorder.chips = order;
   reorder.selected = [];
   reorder.attempts = 0;
+  reorder.hintShown = false;
+  reorder.hintUsed = false;
   reorder.phase = "answer";
 
   reorderProgressText.textContent =
-    reorder.section.title + "　" + (reorder.index + 1) + " / " + total + " 問";
+    reorder.title + "　" + (reorder.index + 1) + " / " + total + " 問";
   reorderProgressBar.style.width = (reorder.index / total * 100) + "%";
 
   reorderJa.textContent = p.ja;
 
-  if (p.hint) {
-    reorderHint.textContent = p.hint;
-    reorderHint.hidden = false;
+  // ワークブックのどの問題か(苦手特訓では、どのセクションかも)
+  const labelParts = [];
+  if (reorder.mode === "training" && p.sectionTitle) labelParts.push(p.sectionTitle);
+  if (p.label) labelParts.push(p.label);
+
+  if (labelParts.length > 0) {
+    reorderLabel.textContent = labelParts.join(" ・ ");
+    reorderLabel.hidden = false;
   } else {
-    reorderHint.hidden = true;
+    reorderLabel.hidden = true;
   }
 
   reorderMessage.textContent = "";
   reorderAnswerBox.className = "reorder-answer";
+  reorderHelp.hidden = true;
+  reorderGiveUpButton.textContent = "わからない";
   reorderInputArea.hidden = false;
   reorderFeedback.hidden = true;
+  reorderExplain.hidden = true;
+  reorderExplainButton.hidden = true;
 
   renderReorder();
 }
@@ -1598,62 +1701,148 @@ function checkReorder() {
   reorder.attempts += 1;
 
   if (ok) {
-    finishReorder(reorder.attempts === 1, false);
+    finishReorder(false);
   } else {
     reorderAnswerBox.classList.add("wrong");
     reorderMessage.textContent = "❌ おしい！ 語句を入れ替えて、もう一度答えてみましょう。";
   }
 }
 
-// 「わからない」(答えを見る)
+// 「わからない」
+//   1回目: ヒント(重要な構文)を表示する
+//   2回目: 答えと解説を表示する(その問題は「わからなかった」ことになる)
 function giveUpReorder() {
   if (!reorder || reorder.phase !== "answer") return;
-  finishReorder(false, true);
+
+  const p = reorder.problems[reorder.index];
+
+  if (!reorder.hintShown && p.hint) {
+    reorder.hintShown = true;
+    reorder.hintUsed = true;
+
+    reorderHelpText.textContent = p.hint;
+    reorderHelp.hidden = false;
+    reorderGiveUpButton.textContent = "それでもわからない(解説を見る)";
+    reorderMessage.textContent = "ヒントを見て、もう一度考えてみましょう。";
+    return;
+  }
+
+  finishReorder(true);
 }
 
-// 1問を終えて、記録して、答えを表示する
-function finishReorder(firstTry, gaveUp) {
+// 1問を終えて、苦手度を記録して、答えを表示する
+// gaveUp: 「わからない」で答えを見たか
+function finishReorder(gaveUp) {
   const p = reorder.problems[reorder.index];
   const rec = getWorkbookRecord(activeWorkbookId);
 
-  rec.items[p.pid] = { done: true, firstTry: firstTry, tries: reorder.attempts };
+  // 苦手度の変化
+  //   答えを見た: 上がる / ヒントを使った・やり直した: 少し上がる / ヒントなしで1回で正解: 下がる
+  const before = weakOfItem(rec.items[p.pid]);
+  const clean = !gaveUp && !reorder.hintUsed && reorder.attempts === 1;
+
+  let delta;
+  if (gaveUp) {
+    delta = WB_WEAK_GIVEUP;
+  } else if (clean) {
+    delta = -WB_WEAK_DOWN;
+  } else {
+    delta = WB_WEAK_ASSISTED;
+  }
+  const after = Math.max(0, Math.min(WB_WEAK_MAX, before + delta));
+
+  rec.items[p.pid] = {
+    done: true,
+    firstTry: clean,
+    tries: reorder.attempts,
+    weak: after,
+    hintUsed: reorder.hintUsed,
+    gaveUp: gaveUp
+  };
   saveUserData();
 
   reorder.phase = "result";
   reorder.answeredCount += 1;
-  if (firstTry) reorder.firstTryCount += 1;
+  if (clean) reorder.firstTryCount += 1;
+  if (before >= WB_WEAK_THRESHOLD && after < WB_WEAK_THRESHOLD) reorder.clearedCount += 1;
 
   reorderAnswerBox.classList.remove("wrong");
   reorderAnswerBox.classList.add(gaveUp ? "wrong" : "correct");
 
+  reorderHelp.hidden = true;
   reorderInputArea.hidden = true;
   reorderFeedback.hidden = false;
   renderReorder();
 
+  // タイトル
   if (gaveUp) {
     reorderFeedbackTitle.textContent = "❌ 答えはこちら";
     reorderFeedbackTitle.className = "feedback-title ng";
-  } else if (firstTry) {
-    reorderFeedbackTitle.textContent = "⭕ 正解！";
-    reorderFeedbackTitle.className = "feedback-title ok";
   } else {
-    reorderFeedbackTitle.textContent = "⭕ 正解！(" + reorder.attempts + "回目)";
+    let title = "⭕ 正解！";
+    if (reorder.hintUsed) {
+      title += "(ヒントを使いました)";
+    } else if (reorder.attempts > 1) {
+      title += "(" + reorder.attempts + "回目)";
+    }
+    reorderFeedbackTitle.textContent = title;
     reorderFeedbackTitle.className = "feedback-title ok";
   }
 
   reorderFeedbackAnswer.textContent = p.answer;
 
-  let note = p.note ? p.note : "";
+  // 解説: 答えを見たときは自動で表示。それ以外はボタンで見られる
+  reorderExplain.hidden = true;
+  reorderExplainButton.hidden = true;
+  if (p.explain) {
+    reorderExplainText.textContent = p.explain;
+    if (gaveUp) {
+      reorderExplain.hidden = false;
+    } else {
+      reorderExplainButton.hidden = false;
+    }
+  }
+
+  // 苦手度
+  let weakText = "苦手度 " + before + " → " + after;
+  if (after >= WB_WEAK_THRESHOLD) {
+    weakText += "(苦手な問題として、苦手特訓に出ます)";
+  } else if (before >= WB_WEAK_THRESHOLD) {
+    weakText += "(苦手を克服しました！)";
+  }
+  reorderFeedbackWeak.textContent = weakText;
+
+  // 最後の問題のときは、今回の結果をまとめる
   const isLast = reorder.index + 1 >= reorder.problems.length;
+  let note = "";
   if (isLast) {
-    const summary =
-      "このセクションの結果: 1回目で正解 " + reorder.firstTryCount + " / " + reorder.answeredCount + " 問";
-    note = note ? note + "　" + summary : summary;
+    if (reorder.mode === "training") {
+      note =
+        "苦手特訓の結果: 苦手を克服 " + reorder.clearedCount + " 問 / " +
+        "ヒントなしで1回で正解 " + reorder.firstTryCount + " 問(全 " + reorder.answeredCount + " 問)";
+    } else {
+      note =
+        "このセクションの結果: ヒントなしで1回で正解 " + reorder.firstTryCount +
+        " / " + reorder.answeredCount + " 問";
+    }
   }
   reorderFeedbackNote.textContent = note;
 
-  reorderNextButton.textContent = isLast ? "セクション一覧に戻る" : "次へ";
+  if (isLast) {
+    reorderNextButton.textContent =
+      reorder.mode === "training" ? "苦手特訓を終える" : "セクション一覧に戻る";
+  } else {
+    reorderNextButton.textContent = "次へ";
+  }
+
   reorderFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// 「解説を見る」
+function showReorderExplain() {
+  if (!reorder || reorder.phase !== "result") return;
+  reorderExplain.hidden = false;
+  reorderExplainButton.hidden = true;
 }
 
 function nextReorder() {
@@ -1700,10 +1889,12 @@ detailBackButton.addEventListener("click", () => detailReturnTo());
 
 // ワークブック
 workbookBackButton.addEventListener("click", () => workbookReturnTo());
+workbookTrainingButton.addEventListener("click", startTraining);
 reorderQuitButton.addEventListener("click", () => showWorkbook(activeWorkbookId));
 reorderCheckButton.addEventListener("click", checkReorder);
 reorderClearButton.addEventListener("click", clearReorder);
 reorderGiveUpButton.addEventListener("click", giveUpReorder);
+reorderExplainButton.addEventListener("click", showReorderExplain);
 reorderNextButton.addEventListener("click", nextReorder);
 
 // 最初の画面から単語帳(ターゲット1900)を開く

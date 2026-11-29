@@ -5,29 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f6fa">
   <meta name="description" content="毎日の勉強をサポートする学習サイト">
-  <title>StepApp!β ver0.1</title>
+  <title>StepApp!β ver0.2.1</title>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
 </head>
 
 <body>
 
-  <!-- ヘッダー -->
+  <!-- ============================================================
+       ヘッダー・ユーザーバー
+       ============================================================ -->
   <header class="header">
     <div>
       <p class="eyebrow">Step up to the challenge!</p>
-      <h1>StepApp!β ver0.1 現在は単語帳のみ利用可能です。</h1>
+      <h1>StepApp!β ver0.2.1</h1>
     </div>
     <div class="header-icon">📚</div>
   </header>
 
-  <!-- ユーザーバー -->
   <div id="user-bar" class="user-bar" hidden>
     <span>👤 <strong id="current-user-label">ゲスト</strong></span>
     <button id="switch-user-button" class="link-button">ユーザー切り替え</button>
   </div>
 
   <main>
+
+    <!-- ============================================================
+         画面一覧(app.js の hideAllScreens と同じ順番)
+           ⓪ user-screen          ユーザー選択
+           ① subject-screen       教科選択(最初の画面)
+           ② course-screen        科目選択
+           ③ learning-screen      学習メニュー(科目ごとに自動で作成)
+           ③-2 list-screen        一覧(単語帳のカテゴリ・教科書/プリントなど)
+           ④ detail-screen        詳細(準備中の項目)
+           ④-2 workbook-screen    ワークブック(セクション一覧・苦手特訓)
+           ④-3 reorder-screen     並べ替え問題
+           ⑤ vocabulary-screen    単語帳選択
+           ⑥ target-screen        ターゲット1900 ホーム
+           ⑥-2 words-screen       単語の一覧
+           ⑦ quiz-screen          単語クイズ
+           ⑧ set-result-screen    セット結果
+         ============================================================ -->
+
 
     <!-- ⓪ ユーザー選択画面 -->
     <section id="user-screen" hidden>
@@ -60,6 +79,7 @@
       <section class="welcome">
         <p>今日も少しずつ進めよう。</p>
         <h2>何を勉強しますか？</h2>
+        <p class="note">現在は、単語帳と「論理・表現」のワークブックが利用できます。</p>
       </section>
 
       <section class="subjects">
@@ -136,7 +156,7 @@
     </section>
 
 
-    <!-- ③ 英語の学習メニュー画面(科目ごとにメニューを自動で作る) -->
+    <!-- ③ 学習メニュー画面(科目ごとに app.js の learningMenus から自動で作る) -->
     <section id="learning-screen" hidden>
 
       <button id="learning-back-button" class="back-button">
@@ -172,7 +192,7 @@
     </section>
 
 
-    <!-- ④ 詳細画面 -->
+    <!-- ④ 詳細画面(まだ中身のない項目) -->
     <section id="detail-screen" hidden>
 
       <button id="detail-back-button" class="back-button">
@@ -198,7 +218,7 @@
     </section>
 
 
-    <!-- ④-2 ワークブック(セクション一覧)画面 -->
+    <!-- ④-2 ワークブック画面(セクション一覧・苦手特訓) -->
     <section id="workbook-screen" hidden>
 
       <button id="workbook-back-button" class="back-button">
@@ -209,6 +229,13 @@
         <p id="workbook-label">論理・表現 ＞ 教科書・プリント</p>
         <h2 id="workbook-title">Vision Quest WORKBOOK</h2>
       </section>
+
+      <!-- 苦手特訓 -->
+      <div id="workbook-training" class="panel training-panel">
+        <h3>🔥 苦手特訓</h3>
+        <p id="workbook-training-text" class="note"></p>
+        <button id="workbook-training-button" class="primary-button">苦手特訓を始める</button>
+      </div>
 
       <p id="workbook-summary" class="note"></p>
 
@@ -233,9 +260,15 @@
       <div class="quiz-card">
         <p class="quiz-label">次の日本語に合うように、語句を並べ替えましょう</p>
         <p id="reorder-ja" class="quiz-meaning"></p>
-        <p id="reorder-hint" class="note" hidden></p>
+        <p id="reorder-label" class="note" hidden></p>
         <p class="quiz-label">あなたの答え(語句をタップすると戻せます)</p>
         <div id="reorder-answer" class="reorder-answer"></div>
+      </div>
+
+      <!-- ヒント(「わからない」を1回押したとき) -->
+      <div id="reorder-help" class="help-box" hidden>
+        <p class="help-title">💡 ヒント(重要な構文)</p>
+        <p id="reorder-help-text" class="help-text"></p>
       </div>
 
       <!-- 語句を選ぶエリア -->
@@ -253,6 +286,14 @@
       <div id="reorder-feedback" class="feedback" hidden>
         <p id="reorder-feedback-title" class="feedback-title"></p>
         <p id="reorder-feedback-answer" class="feedback-word"></p>
+
+        <div id="reorder-explain" class="explain-box" hidden>
+          <p class="help-title">📖 解説</p>
+          <p id="reorder-explain-text" class="help-text"></p>
+        </div>
+        <button id="reorder-explain-button" class="secondary-button" hidden>📖 解説を見る</button>
+
+        <p id="reorder-feedback-weak" class="note"></p>
         <p id="reorder-feedback-note" class="note"></p>
         <button id="reorder-next-button" class="primary-button">次へ</button>
       </div>
@@ -459,12 +500,45 @@
 
   <!-- フッター -->
   <footer>
-    <p>StudyApp · Your learning journey</p>
+    <p>StepApp! · Step up to the challenge</p>
   </footer>
 
 
-  <!-- JavaScript -->
+  <!-- ============================================================
+       JavaScript(読み込む順番が大切です。順番を変えないでください)
+
+       1. words.js        単語の入れ物(TARGET1900_WORDS)とバージョン
+       2. words-01〜19.js 単語データ(100語ずつ。1〜1900番)
+                          → 単語ファイルが増えたら、ここに1行ずつ足すだけ
+                          → まだ作っていないファイルは、読み込みに失敗しても
+                            動作には影響しません(コンソールに警告が出るだけ)
+       3. words-pool.js   4択の選択肢用(words-01〜19 のあとに読み込む)
+       4. workbook.js     ワークブック(並べ替え問題)のデータ
+       5. app.js          アプリ本体(いちばん最後)
+       ============================================================ -->
   <script src="words.js"></script>
+
+  <script src="words-01.js"></script>
+  <script src="words-02.js"></script>
+  <script src="words-03.js"></script>
+  <script src="words-04.js"></script>
+  <script src="words-05.js"></script>
+  <script src="words-06.js"></script>
+  <script src="words-07.js"></script>
+  <script src="words-08.js"></script>
+  <script src="words-09.js"></script>
+  <script src="words-10.js"></script>
+  <script src="words-11.js"></script>
+  <script src="words-12.js"></script>
+  <script src="words-13.js"></script>
+  <script src="words-14.js"></script>
+  <script src="words-15.js"></script>
+  <script src="words-16.js"></script>
+  <script src="words-17.js"></script>
+  <script src="words-18.js"></script>
+  <script src="words-19.js"></script>
+
+  <script src="words-pool.js"></script>
   <script src="workbook.js"></script>
   <script src="app.js"></script>
 
