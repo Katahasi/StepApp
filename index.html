@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f5f6fa">
   <meta name="description" content="毎日の勉強をサポートする学習サイト">
-  <title>StepApp!β ver0.2.1</title>
+  <title>StepApp!β ver0.2.2</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="admin.css">
   <link rel="manifest" href="manifest.json">
 </head>
 
@@ -18,7 +19,7 @@
   <header class="header">
     <div>
       <p class="eyebrow">Step up to the challenge!</p>
-      <h1>StepApp!β ver0.2.1</h1>
+      <h1>StepApp!β ver0.2.2</h1>
     </div>
     <div class="header-icon">📚</div>
   </header>
@@ -45,6 +46,7 @@
            ⑥-2 words-screen       単語の一覧
            ⑦ quiz-screen          単語クイズ
            ⑧ set-result-screen    セット結果
+           ⑨ admin-screen         管理者メニュー(データのリセット)
          ============================================================ -->
 
 
@@ -68,6 +70,15 @@
                placeholder="名前を入力(20文字まで)" autocomplete="off">
         <p id="user-message" class="note"></p>
         <button id="user-add-button" class="primary-button">追加して始める</button>
+      </div>
+
+      <!-- 管理者ログイン(パスワードを入れると管理者メニューが開く) -->
+      <div class="panel">
+        <h3>管理者ログイン</h3>
+        <input id="user-admin-password-input" class="text-input" type="password"
+               placeholder="管理者パスワード" autocomplete="off">
+        <p id="user-admin-message" class="note"></p>
+        <button id="user-admin-login-button" class="secondary-button">管理者としてログイン</button>
       </div>
 
     </section>
@@ -387,7 +398,7 @@
         <div class="button-row">
           <button id="advance-day-button" class="secondary-button">日付を1日進める</button>
           <button id="toggle-slot-button" class="secondary-button">時間帯: 自動</button>
-          <button id="reset-target-button" class="secondary-button danger">記録をリセット</button>
+          <button id="reset-target-button" class="secondary-button danger" hidden>記録をリセット</button>
         </div>
       </div>
 
@@ -495,12 +506,66 @@
 
     </section>
 
+
+    <!-- ⑨ 管理者メニュー(パスワードを入れた人だけがデータをリセットできる) -->
+    <section id="admin-screen" hidden>
+
+      <button id="admin-back-button" class="back-button">
+        ← 戻る
+      </button>
+
+      <section class="welcome">
+        <p>この端末(このブラウザ)に保存されたデータを管理します。</p>
+        <h2>管理者メニュー</h2>
+      </section>
+
+      <!-- ログイン -->
+      <div id="admin-login" class="panel">
+        <h3>管理者ログイン</h3>
+        <input id="admin-password-input" class="text-input" type="password"
+               placeholder="管理者パスワード" autocomplete="off">
+        <p id="admin-login-message" class="note"></p>
+        <button id="admin-login-button" class="primary-button">ログイン</button>
+      </div>
+
+      <!-- ログイン後 -->
+      <div id="admin-panel" hidden>
+
+        <div class="panel">
+          <h3>対象のユーザー</h3>
+          <select id="admin-user-select" class="text-input"></select>
+          <p id="admin-user-summary" class="note"></p>
+        </div>
+
+        <div class="panel">
+          <h3>選んだユーザーのデータをリセット</h3>
+          <div class="admin-actions">
+            <button id="admin-reset-target" class="secondary-button danger">単語帳(ターゲット1900)の記録をリセット</button>
+            <button id="admin-reset-workbook" class="secondary-button danger">ワークブックの記録をリセット</button>
+            <button id="admin-reset-all" class="secondary-button danger">学習記録をすべてリセット</button>
+            <button id="admin-delete-user" class="secondary-button danger">このユーザーを削除</button>
+          </div>
+        </div>
+
+        <div class="panel danger-panel">
+          <h3>この端末のデータをすべて消去</h3>
+          <p class="note">すべてのユーザーと学習記録を削除して、最初の状態に戻します。</p>
+          <button id="admin-wipe-all" class="secondary-button danger">全ユーザーのデータを消去</button>
+        </div>
+
+        <button id="admin-logout-button" class="secondary-button">ログアウトして戻る</button>
+
+      </div>
+
+    </section>
+
   </main>
 
 
   <!-- フッター -->
   <footer>
     <p>StepApp! · Step up to the challenge</p>
+    <button id="admin-open-button" class="link-button admin-open">管理者</button>
   </footer>
 
 
@@ -514,7 +579,8 @@
                             動作には影響しません(コンソールに警告が出るだけ)
        3. words-pool.js   4択の選択肢用(words-01〜19 のあとに読み込む)
        4. workbook.js     ワークブック(並べ替え問題)のデータ
-       5. app.js          アプリ本体(いちばん最後)
+       5. app.js          アプリ本体
+       6. admin.js        管理者機能(app.js のあとに読み込む)
        ============================================================ -->
   <script src="words.js"></script>
 
@@ -541,6 +607,7 @@
   <script src="words-pool.js"></script>
   <script src="workbook.js"></script>
   <script src="app.js"></script>
+  <script src="admin.js"></script>
 
 </body>
 </html>
