@@ -717,6 +717,11 @@ button.menu-card:hover {
   margin-top: 6px;
 }
 
+.feedback .secondary-button {
+  width: 100%;
+  margin: 6px 0;
+}
+
 /* ===== 並べ替え問題 ===== */
 
 .reorder-answer {
@@ -785,6 +790,51 @@ button.menu-card:hover {
 
 .reorder-chip:disabled {
   cursor: default;
+}
+
+/* ヒント・解説・苦手特訓 */
+
+.help-box,
+.explain-box {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.help-box {
+  background: #fff8e1;
+  border: 1px solid #ffe3a3;
+}
+
+.explain-box {
+  background: #f1f1ff;
+  border: 1px solid #d5d7ff;
+}
+
+.explain-box {
+  margin-top: 12px;
+}
+
+.help-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #6b5200;
+}
+
+.explain-box .help-title {
+  color: #4f52d9;
+}
+
+.help-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.training-panel {
+  border-color: #ffc9a8;
+  background: #fff7f1;
 }
 
 /* ===== セット結果 ===== */
