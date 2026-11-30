@@ -570,42 +570,16 @@
 
 
   <!-- ============================================================
-       JavaScript(読み込む順番が大切です。順番を変えないでください)
-
-       1. words.js        単語の入れ物(TARGET1900_WORDS)とバージョン
-       2. words-01〜19.js 単語データ(100語ずつ。1〜1900番)
-                          → 単語ファイルが増えたら、ここに1行ずつ足すだけ
-                          → まだ作っていないファイルは、読み込みに失敗しても
-                            動作には影響しません(コンソールに警告が出るだけ)
-       3. words-pool.js   4択の選択肢用(words-01〜19 のあとに読み込む)
-       4. workbook.js     ワークブック(並べ替え問題)のデータ
-       5. app.js          アプリ本体
-       6. admin.js        管理者機能(app.js のあとに読み込む)
+       JavaScript（読み込む順番が大切です）
+       1. words/target1900-words.js     ターゲット1900の単語データとバージョン
+       2. words-pool.js                 4択の選択肢用データ
+       3. LogicAndExpression-workbook.js ワークブック（並べ替え問題）のデータ
+       4. app.js                        アプリ本体
+       5. admin.js                      管理者機能（app.js のあとに読み込む）
        ============================================================ -->
-  <script src="words.js"></script>
-
-  <script src="words-01.js"></script>
-  <script src="words-02.js"></script>
-  <script src="words-03.js"></script>
-  <script src="words-04.js"></script>
-  <script src="words-05.js"></script>
-  <script src="words-06.js"></script>
-  <script src="words-07.js"></script>
-  <script src="words-08.js"></script>
-  <script src="words-09.js"></script>
-  <script src="words-10.js"></script>
-  <script src="words-11.js"></script>
-  <script src="words-12.js"></script>
-  <script src="words-13.js"></script>
-  <script src="words-14.js"></script>
-  <script src="words-15.js"></script>
-  <script src="words-16.js"></script>
-  <script src="words-17.js"></script>
-  <script src="words-18.js"></script>
-  <script src="words-19.js"></script>
-
+  <script src="words/target1900-words.js"></script>
   <script src="words-pool.js"></script>
-  <script src="workbook.js"></script>
+  <script src="LogicAndExpression-workbook.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
 

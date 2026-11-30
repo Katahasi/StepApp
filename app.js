@@ -220,7 +220,7 @@ const courses = {
 
 // 英語の科目ごとの学習メニュー
 // children がある項目は、押すと一覧画面が開く。ない項目は、そのまま詳細画面が開く。
-// workbook がある項目は、workbook.js の問題(並べ替え)が開く。
+// workbook がある項目は、LogicAndExpression-workbook.js の問題(並べ替え)が開く。
 // メニューを増やす・名前を変えるときは、ここを書き換えます。
 const learningMenus = {
   "英語コミュニケーション": [
