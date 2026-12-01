@@ -1,15 +1,7 @@
 // 物理プリント：添付PDF「ilovepdf_merged.pdf」から登録した問題・解答
 // 出典：問題 p.1〜6 / 解答・解説 p.7〜14
 // answerMode="physics" は数式キー入力・選択・作図の自己採点に対応します。
-// 問題図は assets/physics/physics-figures-sprite.png を15分割したスプライトから表示します。
-const PHYSICS_FIGURE_SPRITE_URL = "assets/physics/physics-figures-sprite.png";
-const PHYSICS_FIGURE_CELLS = {
-  "phy16-1":[0,0], "phy16-2":[1,0], "phy17-1":[2,0],
-  "phy17-3":[0,1], "phy17-4":[1,1], "phy17-5a":[2,1],
-  "phy17-5b":[0,2], "phy17-6":[1,2], "phy17-7":[2,2],
-  "phy18-2":[0,3], "phy18-3":[1,3], "phy18-4":[2,3],
-  "phy19-1":[0,4], "phy19-2":[1,4], "phy19-3":[2,4]
-};
+// 問題図は Physics-figures.js に収録した、元プリントに基づくベクター図です。
 
 Object.assign(WORKBOOKS, {
   "physics-prints": {

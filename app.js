@@ -1988,17 +1988,18 @@ function loadPhysics() {
   physicsFigureNote.hidden = !p.figureNote;
   physicsUnit.textContent = p.unit ? "答えの単位: " + p.unit + "（数値だけ入力）" : "";
 
-  const figureCell = p.figure ? PHYSICS_FIGURE_CELLS[p.figure] : null;
-  physicsFigureCard.hidden = !figureCell;
+  const figureSvg = p.figure ? PHYSICS_FIGURES[p.figure] : null;
+  physicsFigureCard.hidden = !figureSvg;
   physicsFigureModal.hidden = true;
-  if (figureCell) {
-    const position = (figureCell[0] * 50) + "% " + (figureCell[1] * 25) + "%";
-    const sprite = 'url("' + PHYSICS_FIGURE_SPRITE_URL + '")';
-    physicsFigurePreview.style.backgroundImage = sprite;
-    physicsFigurePreview.style.backgroundPosition = position;
-    physicsFigurePreview.setAttribute("aria-label", (p.label || "問題") + "の図を拡大表示");
-    physicsFigureLarge.style.backgroundImage = sprite;
-    physicsFigureLarge.style.backgroundPosition = position;
+  if (figureSvg) {
+    const figureUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(figureSvg);
+    physicsFigurePreview.src = figureUrl;
+    physicsFigurePreview.alt = (p.label || "問題") + "の図。タップすると拡大表示します。";
+    physicsFigureLarge.src = figureUrl;
+    physicsFigureLarge.alt = (p.label || "問題") + "の拡大図";
+  } else {
+    physicsFigurePreview.removeAttribute("src");
+    physicsFigureLarge.removeAttribute("src");
   }
 
   physicsMessage.textContent = "";
