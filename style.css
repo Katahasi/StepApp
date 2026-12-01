@@ -995,3 +995,32 @@ footer {
   .physics-key { min-height: 42px; font-size: 16px; }
   .physics-question { font-size: 16px; }
 }
+
+/* ===== 物理プリントの図（PDFから切り出した図のスプライト） ===== */
+.physics-figure-card { margin:14px 0 4px; }
+.physics-figure-preview,.physics-figure-large {
+  display:block; width:100%; aspect-ratio:4/3;
+  border:1px solid #e1e3ec; border-radius:12px;
+  background-color:#fff; background-repeat:no-repeat; background-size:300% 500%;
+}
+.physics-figure-preview {
+  position:relative; padding:0; overflow:hidden; cursor:zoom-in; touch-action:manipulation;
+}
+.physics-figure-preview span {
+  position:absolute; right:8px; bottom:8px; padding:4px 9px;
+  border-radius:999px; background:rgba(255,255,255,.92);
+  color:#555b70; font-size:11px; box-shadow:0 1px 5px rgba(0,0,0,.08);
+}
+.physics-figure-modal {
+  position:fixed; inset:0; z-index:1000; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:12px; padding:18px;
+  background:rgba(18,20,31,.88);
+}
+.physics-figure-close {
+  align-self:flex-end; padding:10px 16px; border:1px solid rgba(255,255,255,.35);
+  border-radius:999px; background:#fff; color:#25283b; font-size:14px; font-weight:600;
+}
+.physics-figure-large {
+  width:min(94vw,960px); max-height:78vh; flex:0 1 auto;
+  border-radius:14px; cursor:zoom-out;
+}

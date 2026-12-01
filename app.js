@@ -80,6 +80,11 @@ const physicsProgressBar = document.getElementById("physics-progress-bar");
 const physicsPromptLabel = document.getElementById("physics-prompt-label");
 const physicsQuestion = document.getElementById("physics-question");
 const physicsFigureNote = document.getElementById("physics-figure-note");
+const physicsFigureCard = document.getElementById("physics-figure-card");
+const physicsFigurePreview = document.getElementById("physics-figure-preview");
+const physicsFigureModal = document.getElementById("physics-figure-modal");
+const physicsFigureLarge = document.getElementById("physics-figure-large");
+const physicsFigureCloseButton = document.getElementById("physics-figure-close");
 const physicsUnit = document.getElementById("physics-unit");
 const physicsInputArea = document.getElementById("physics-input-area");
 const physicsAnswerInput = document.getElementById("physics-answer");
@@ -1983,6 +1988,19 @@ function loadPhysics() {
   physicsFigureNote.hidden = !p.figureNote;
   physicsUnit.textContent = p.unit ? "答えの単位: " + p.unit + "（数値だけ入力）" : "";
 
+  const figureCell = p.figure ? PHYSICS_FIGURE_CELLS[p.figure] : null;
+  physicsFigureCard.hidden = !figureCell;
+  physicsFigureModal.hidden = true;
+  if (figureCell) {
+    const position = (figureCell[0] * 50) + "% " + (figureCell[1] * 25) + "%";
+    const sprite = 'url("' + PHYSICS_FIGURE_SPRITE_URL + '")';
+    physicsFigurePreview.style.backgroundImage = sprite;
+    physicsFigurePreview.style.backgroundPosition = position;
+    physicsFigurePreview.setAttribute("aria-label", (p.label || "問題") + "の図を拡大表示");
+    physicsFigureLarge.style.backgroundImage = sprite;
+    physicsFigureLarge.style.backgroundPosition = position;
+  }
+
   physicsMessage.textContent = "";
   physicsChoiceMessage.textContent = "";
   physicsAnswerInput.value = "";
@@ -2256,6 +2274,17 @@ function finishPhysicsManual(gaveUp) {
   physicsQuiz.attempts = gaveUp ? 0 : 1;
   finishPhysics(gaveUp, !gaveUp);
 }
+
+function closePhysicsFigure() {
+  physicsFigureModal.hidden = true;
+}
+physicsFigurePreview.addEventListener("click", () => {
+  if (!physicsFigureCard.hidden) physicsFigureModal.hidden = false;
+});
+physicsFigureCloseButton.addEventListener("click", closePhysicsFigure);
+physicsFigureModal.addEventListener("click", (event) => {
+  if (event.target === physicsFigureModal) closePhysicsFigure();
+});
 
 function nextPhysics() {
   if (!physicsQuiz || physicsQuiz.phase !== "result") return;

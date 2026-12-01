@@ -1,6 +1,16 @@
 // 物理プリント：添付PDF「ilovepdf_merged.pdf」から登録した問題・解答
 // 出典：問題 p.1〜6 / 解答・解説 p.7〜14
 // answerMode="physics" は数式キー入力・選択・作図の自己採点に対応します。
+// 問題図は assets/physics/physics-figures-sprite.png を15分割したスプライトから表示します。
+const PHYSICS_FIGURE_SPRITE_URL = "assets/physics/physics-figures-sprite.png";
+const PHYSICS_FIGURE_CELLS = {
+  "phy16-1":[0,0], "phy16-2":[1,0], "phy17-1":[2,0],
+  "phy17-3":[0,1], "phy17-4":[1,1], "phy17-5a":[2,1],
+  "phy17-5b":[0,2], "phy17-6":[1,2], "phy17-7":[2,2],
+  "phy18-2":[0,3], "phy18-3":[1,3], "phy18-4":[2,3],
+  "phy19-1":[0,4], "phy19-2":[1,4], "phy19-3":[2,4]
+};
+
 Object.assign(WORKBOOKS, {
   "physics-prints": {
     title: "物理プリント",
@@ -57,7 +67,7 @@ Object.assign(WORKBOOKS, {
         title: "確認テスト16　熱と仕事",
         problems: [
           {
-            id: "PHY16-1", label: "確認テスト16・1",
+            id: "PHY16-1", figure: "phy16-1", label: "確認テスト16・1",
             type: "math", unit: "°C",
             ja: "水の入った容器の中の羽根車を、おもりの落下によって回転させる。水と容器と羽根車の熱容量は 1.4 × 10³ J/K、おもりの質量は2個とも 3.0 kg である。おもりがゆっくり 2.0 m 下降する実験を25回くり返したとき、容器中の水温は何 °C 上昇するか。重力加速度の大きさを 9.8 m/s² とする。",
             figureNote: "元プリント p.2 の図では、3.0 kg のおもりが2個あり、2.0 mの落下を25回くり返します。",
@@ -66,7 +76,7 @@ Object.assign(WORKBOOKS, {
             explain: "与えられた数値からは W = (3.0×2)×9.8×2.0×25 = 2.94×10⁴ J、Q = 1.4×10³×ΔT なので、ΔT = 21.0 °C です。ただし、添付プリントの解答欄（p.8）には 2.1 °C と記載されています。"
           },
           {
-            id: "PHY16-2A", label: "確認テスト16・2（1）",
+            id: "PHY16-2A", figure: "phy16-2", label: "確認テスト16・2（1）",
             type: "math", unit: "J",
             ja: "気体を閉じこめた容器を加熱したところ、気体が吸収した熱量は 7.2 × 10² J、気体が外部にした仕事は 2.4 × 10² J であった。このときの気体の内部エネルギーの変化 ΔU₁ を求めよ。",
             answer: "480", alts: ["4.8×10^2", "4.8*10^2"],
@@ -74,7 +84,7 @@ Object.assign(WORKBOOKS, {
             explain: "ΔU₁ = 7.2×10² + (−2.4×10²) = 4.8×10² J。"
           },
           {
-            id: "PHY16-2B", label: "確認テスト16・2（2）",
+            id: "PHY16-2B", figure: "phy16-2", label: "確認テスト16・2（2）",
             type: "math", unit: "J",
             ja: "次に、おもりをピストンから下ろして容器を放置したところ、気体は熱を放出しながら収縮し、初めと同じ状態（同じ圧力・体積・温度）にもどった。この過程で気体が外部からされた仕事を 2.0 × 10² J とするとき、気体が放出した熱量 Qout を求めよ。",
             answer: "680", alts: ["6.8×10^2", "6.8*10^2"],
@@ -82,7 +92,7 @@ Object.assign(WORKBOOKS, {
             explain: "2つ目の過程で必要な熱量の大きさは、4.8×10² + 2.0×10² = 6.8×10² J。"
           },
           {
-            id: "PHY16-2C", label: "確認テスト16・2（3）",
+            id: "PHY16-2C", figure: "phy16-2", label: "確認テスト16・2（3）",
             type: "math",
             ja: "（1）、（2）の過程のくり返しを熱機関とみなしたときの熱効率 e を求めよ。分数で答えてよい。",
             answer: "1/18",
@@ -96,7 +106,7 @@ Object.assign(WORKBOOKS, {
         title: "確認テスト17　波とは何か",
         problems: [
           {
-            id: "PHY17-1A", label: "確認テスト17・1（振幅）",
+            id: "PHY17-1A", figure: "phy17-1", label: "確認テスト17・1（振幅）",
             type: "math", unit: "cm",
             ja: "図の波形の振幅 A は何 cm か。",
             figureNote: "元プリント p.3 の図では、平衡位置から山までが 1.0 cm、谷までが −1.0 cm と示されています。",
@@ -105,7 +115,7 @@ Object.assign(WORKBOOKS, {
             explain: "図より、振幅 A = 1.0 cm。"
           },
           {
-            id: "PHY17-1B", label: "確認テスト17・1（波長）",
+            id: "PHY17-1B", figure: "phy17-1", label: "確認テスト17・1（波長）",
             type: "math", unit: "cm",
             ja: "同じ図の波長 λ は何 cm か。",
             figureNote: "元プリント p.3 の図で、隣り合う零点の間隔の表示は 1.5 cm です。",
@@ -122,7 +132,7 @@ Object.assign(WORKBOOKS, {
             explain: "v = 3.0×1.5 = 4.5 m/s。"
           },
           {
-            id: "PHY17-3A", label: "確認テスト17・3（同位相）",
+            id: "PHY17-3A", figure: "phy17-3", label: "確認テスト17・3（同位相）",
             type: "choice",
             ja: "図の点 A〜J のうち、点 C と同位相の点をすべて選べ。",
             figureNote: "元プリント p.3 の波形図に点 A〜J が示されています。",
@@ -132,7 +142,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は G。点 C と G は、波形上で同じ状態にある点です。"
           },
           {
-            id: "PHY17-3B", label: "確認テスト17・3（逆位相）",
+            id: "PHY17-3B", figure: "phy17-3", label: "確認テスト17・3（逆位相）",
             type: "choice", multi: true,
             ja: "同じ図の点 A〜J のうち、点 C と逆位相の点をすべて選べ。",
             figureNote: "元プリント p.3 の波形図に点 A〜J が示されています。",
@@ -142,7 +152,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は A、E、I。"
           },
           {
-            id: "PHY17-4A", label: "確認テスト17・4（速さ）",
+            id: "PHY17-4A", figure: "phy17-4", label: "確認テスト17・4（速さ）",
             type: "math", unit: "m/s",
             ja: "実線の波形が移動し、0.20 秒後には破線の波形になった。この間に山 P は x = 0.30 m から P' = 0.60 m まで進んだ。波の速さ v は何 m/s か。",
             answer: "1.5",
@@ -150,7 +160,7 @@ Object.assign(WORKBOOKS, {
             explain: "山の移動距離は 0.60−0.30 = 0.30 m。v = 0.30/0.20 = 1.5 m/s。"
           },
           {
-            id: "PHY17-4B", label: "確認テスト17・4（周期）",
+            id: "PHY17-4B", figure: "phy17-4", label: "確認テスト17・4（周期）",
             type: "math", unit: "s",
             ja: "確認テスト17・4の図で、波長は 1.20 m である。この波の周期 T は何秒か。",
             answer: "0.80", alts: ["0.8"],
@@ -158,7 +168,7 @@ Object.assign(WORKBOOKS, {
             explain: "T = 1.20/1.5 = 0.80 s。"
           },
           {
-            id: "PHY17-5A", label: "確認テスト17・5（1）振幅",
+            id: "PHY17-5A", figure: "phy17-5a", label: "確認テスト17・5（1）振幅",
             type: "math", unit: "m",
             ja: "x 軸上を進む正弦波の図から、振幅 A を求めよ。",
             figureNote: "元プリント p.3 の図では、変位の最大値が +4.0 m、最小値が −4.0 m と示されています。",
@@ -167,7 +177,7 @@ Object.assign(WORKBOOKS, {
             explain: "振幅 A = 4.0 m。"
           },
           {
-            id: "PHY17-5B", label: "確認テスト17・5（1）波長",
+            id: "PHY17-5B", figure: "phy17-5a", label: "確認テスト17・5（1）波長",
             type: "math", unit: "m",
             ja: "確認テスト17・5（1）の図から、波長 λ を求めよ。",
             figureNote: "元プリント p.3 の x 軸上で、同じ位相の点の間隔は 2.0 m です。",
@@ -176,7 +186,7 @@ Object.assign(WORKBOOKS, {
             explain: "図より、波長 λ = 2.0 m。"
           },
           {
-            id: "PHY17-5C", label: "確認テスト17・5（2）",
+            id: "PHY17-5C", figure: "phy17-5b", label: "確認テスト17・5（2）",
             type: "math", unit: "s",
             ja: "位置 x = 1.5 m の媒質の振動の図から、この波の周期 T を求めよ。",
             figureNote: "元プリント p.3 の時間変化の図では、同じ状態が t = 0 s と t = 0.48 s の間隔で現れています。",
@@ -185,7 +195,7 @@ Object.assign(WORKBOOKS, {
             explain: "T = 0.60−0.12 = 0.48 s。"
           },
           {
-            id: "PHY17-6", label: "確認テスト17・6（作図）",
+            id: "PHY17-6", figure: "phy17-6", label: "確認テスト17・6（作図）",
             type: "manual",
             ja: "x 軸上を正の向きに速さ 0.10 m/s で進む正弦波がある。時刻 t = 0 s の波形から、時刻 t = 5.0 s の波形を作図せよ。",
             figureNote: "元プリント p.4 の波形図を使う作図問題です。波形全体を x 軸の正の向きへ移動させます。",
@@ -194,7 +204,7 @@ Object.assign(WORKBOOKS, {
             explain: "0.10×5.0 = 0.50 m。よって、波形を進行方向（x 軸の正の向き）へ 0.50 m 平行移動します。"
           },
           {
-            id: "PHY17-7", label: "確認テスト17・7（作図）",
+            id: "PHY17-7", figure: "phy17-7", label: "確認テスト17・7（作図）",
             type: "manual",
             ja: "x 軸上を正の向きに速さ 1.5 m/s で進む正弦波がある。位置 x = 3.0 m の媒質の振動のようすを y-t 図に表せ。",
             figureNote: "元プリント p.4 の図では、波長 λ = 6.0 m、振幅は 2.5 m です。t = 0 s での変位は 0 m で、その次の瞬間には下向きに動きます。",
@@ -227,7 +237,7 @@ Object.assign(WORKBOOKS, {
             explain: "波の進む向きと平行に振動する波は縦波です。"
           },
           {
-            id: "PHY18-2", label: "確認テスト18・2（作図）",
+            id: "PHY18-2", figure: "phy18-2", label: "確認テスト18・2（作図）",
             type: "manual",
             ja: "図に示された縦波の疎密の状態を、横波のように表せ。破線は媒質の各点のつりあいの位置を表す。",
             figureNote: "元プリント p.5 のコイルの図を使う作図問題です。波は x 軸の正の向きに進んでいます。",
@@ -236,7 +246,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答では、x 軸の正の向きの変位を y 軸の正の向きへ、x 軸の負の向きの変位を y 軸の負の向きへ、それぞれ90°回転させています。"
           },
           {
-            id: "PHY18-3A", label: "確認テスト18・3（1）2秒後・作図",
+            id: "PHY18-3A", figure: "phy18-3", label: "確認テスト18・3（1）2秒後・作図",
             type: "manual",
             ja: "波形が等しい波 A と B が反対向きに進んでいる。1秒間に1目盛りずつ進むとき、2秒後の合成波の波形を作図せよ。",
             figureNote: "元プリント p.5 の方眼図を使います。波 A は右へ、波 B は左へ、それぞれ2目盛り進みます。",
@@ -245,7 +255,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答図では、初めの状態から波 A は右に、波 B は左に、それぞれ2目盛りずつ進めて合成しています。"
           },
           {
-            id: "PHY18-3B", label: "確認テスト18・3（2）3秒後・作図",
+            id: "PHY18-3B", figure: "phy18-3", label: "確認テスト18・3（2）3秒後・作図",
             type: "manual",
             ja: "確認テスト18・3の波について、3秒後の合成波の波形を作図せよ。",
             figureNote: "元プリント p.5 の方眼図を使います。波 A は右へ、波 B は左へ、それぞれ3目盛り進みます。",
@@ -254,7 +264,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答図では、初めの状態から波 A は右に、波 B は左に、それぞれ3目盛りずつ進めて合成しています。"
           },
           {
-            id: "PHY18-4A", label: "確認テスト18・4（1）最も密",
+            id: "PHY18-4A", figure: "phy18-4", label: "確認テスト18・4（1）最も密",
             type: "choice",
             ja: "図の A〜E のうち、縦波で媒質が最も密になっている点を選べ。",
             figureNote: "元プリント p.5 の図では、縦波の変位を横波のように表し、点 A〜E が示されています。",
@@ -264,7 +274,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は B。媒質が周囲から集まる点が最も密になります。"
           },
           {
-            id: "PHY18-4B", label: "確認テスト18・4（2）最も疎",
+            id: "PHY18-4B", figure: "phy18-4", label: "確認テスト18・4（2）最も疎",
             type: "choice",
             ja: "同じ図の A〜E のうち、媒質が最も疎になっている点を選べ。",
             figureNote: "元プリント p.5 の図の点 A〜E から選びます。",
@@ -274,7 +284,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は D。媒質が周囲へ遠ざかる点が最も疎になります。"
           },
           {
-            id: "PHY18-4C", label: "確認テスト18・4（3）媒質の速さが0",
+            id: "PHY18-4C", figure: "phy18-4", label: "確認テスト18・4（3）媒質の速さが0",
             type: "choice", multi: true,
             ja: "同じ図の A〜E のうち、媒質の速さが0である点をすべて選べ。",
             figureNote: "元プリント p.5 の図の点 A〜E から選びます。",
@@ -284,7 +294,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は A、C、E。"
           },
           {
-            id: "PHY18-4D", label: "確認テスト18・4（4）媒質の速さが最大",
+            id: "PHY18-4D", figure: "phy18-4", label: "確認テスト18・4（4）媒質の速さが最大",
             type: "choice", multi: true,
             ja: "同じ図の A〜E のうち、媒質の速さが最大になる点をすべて選べ。",
             figureNote: "元プリント p.5 の図の点 A〜E から選びます。",
@@ -294,7 +304,7 @@ Object.assign(WORKBOOKS, {
             explain: "解答は B、D。"
           },
           {
-            id: "PHY18-4E", label: "確認テスト18・4（5）右向きの速度が最大",
+            id: "PHY18-4E", figure: "phy18-4", label: "確認テスト18・4（5）右向きの速度が最大",
             type: "choice",
             ja: "同じ図の A〜E のうち、媒質の速度が右向きに最大になる点を選べ。",
             figureNote: "元プリント p.5 の図の点 A〜E から選びます。",
@@ -310,7 +320,7 @@ Object.assign(WORKBOOKS, {
         title: "確認テスト19　反射と定常波",
         problems: [
           {
-            id: "PHY19-1", label: "確認テスト19・1（自由端反射・作図）",
+            id: "PHY19-1", figure: "phy19-1", label: "確認テスト19・1（自由端反射・作図）",
             type: "manual",
             ja: "x 軸上を正の向きに進む正弦波が自由端 P で反射している。観測される合成波の波形を作図し、定在波の節となる位置を印で示せ。",
             figureNote: "元プリント p.6 の上段の図を使います。反射する端 P は自由端です。",
@@ -319,7 +329,7 @@ Object.assign(WORKBOOKS, {
             explain: "自由端での反射であることに注意して反射波を作図し、入射波と反射波の合成波を描きます。合成波が x 軸と交わる位置が節です。"
           },
           {
-            id: "PHY19-2", label: "確認テスト19・2（固定端反射・作図）",
+            id: "PHY19-2", figure: "phy19-2", label: "確認テスト19・2（固定端反射・作図）",
             type: "manual",
             ja: "x 軸上を正の向きに進む正弦波が固定端 P で反射している。観測される合成波の波形を作図し、定在波の節となる位置を印で示せ。",
             figureNote: "元プリント p.6 の中段の図を使います。反射する端 P は固定端です。",
@@ -328,7 +338,7 @@ Object.assign(WORKBOOKS, {
             explain: "固定端での反射として反射波を作図し、入射波と合成します。合成波が x 軸と交わる位置が節で、固定端 P も節になります。節と節の間隔は進行波の波長の半分です。"
           },
           {
-            id: "PHY19-3A", label: "確認テスト19・3（1）節の間隔",
+            id: "PHY19-3A", figure: "phy19-3", label: "確認テスト19・3（1）節の間隔",
             type: "math", unit: "m",
             ja: "反対向きに同じ速さで進む正弦波 A、B が重なり、定在波ができた。隣り合う節と節の間隔は何 m か。",
             figureNote: "元プリント p.6 の図では、進行波の波長は 4.0 m、振幅は 1.5 m、速さは両方とも 2.0 m/s です。",
@@ -337,7 +347,7 @@ Object.assign(WORKBOOKS, {
             explain: "d = λ/2 = 4.0/2 = 2.0 m。"
           },
           {
-            id: "PHY19-3B", label: "確認テスト19・3（2）腹の振幅",
+            id: "PHY19-3B", figure: "phy19-3", label: "確認テスト19・3（2）腹の振幅",
             type: "math", unit: "m",
             ja: "確認テスト19・3の定在波で、腹の位置の振動の振幅 A を求めよ。",
             figureNote: "もとの進行波の振幅は 1.5 m です。",
@@ -346,7 +356,7 @@ Object.assign(WORKBOOKS, {
             explain: "A = 2×1.5 = 3.0 m。"
           },
           {
-            id: "PHY19-3C", label: "確認テスト19・3（2）周期",
+            id: "PHY19-3C", figure: "phy19-3", label: "確認テスト19・3（2）周期",
             type: "math", unit: "s",
             ja: "同じ定在波の周期 T を求めよ。",
             figureNote: "もとの進行波は速さ 2.0 m/s、波長 4.0 m です。",
