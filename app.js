@@ -72,6 +72,41 @@ const reorderFeedbackWeak = document.getElementById("reorder-feedback-weak");
 const reorderFeedbackNote = document.getElementById("reorder-feedback-note");
 const reorderNextButton = document.getElementById("reorder-next-button");
 
+// 物理プリント（数式入力・選択・作図の自己採点）
+const physicsScreen = document.getElementById("physics-screen");
+const physicsQuitButton = document.getElementById("physics-quit-button");
+const physicsProgressText = document.getElementById("physics-progress-text");
+const physicsProgressBar = document.getElementById("physics-progress-bar");
+const physicsPromptLabel = document.getElementById("physics-prompt-label");
+const physicsQuestion = document.getElementById("physics-question");
+const physicsFigureNote = document.getElementById("physics-figure-note");
+const physicsUnit = document.getElementById("physics-unit");
+const physicsInputArea = document.getElementById("physics-input-area");
+const physicsAnswerInput = document.getElementById("physics-answer");
+const physicsKeypad = document.getElementById("physics-keypad");
+const physicsChoicesArea = document.getElementById("physics-choices-area");
+const physicsChoices = document.getElementById("physics-choices");
+const physicsManualArea = document.getElementById("physics-manual-area");
+const physicsManualDoneButton = document.getElementById("physics-manual-done");
+const physicsCheckChoiceButton = document.getElementById("physics-check-choice-button");
+const physicsGiveupChoiceButton = document.getElementById("physics-giveup-choice-button");
+const physicsChoiceMessage = document.getElementById("physics-choice-message");
+const physicsManualShowAnswerButton = document.getElementById("physics-manual-show-answer");
+const physicsMessage = document.getElementById("physics-message");
+const physicsCheckButton = document.getElementById("physics-check-button");
+const physicsClearButton = document.getElementById("physics-clear-button");
+const physicsGiveupButton = document.getElementById("physics-giveup-button");
+const physicsHelp = document.getElementById("physics-help");
+const physicsHelpText = document.getElementById("physics-help-text");
+const physicsFeedback = document.getElementById("physics-feedback");
+const physicsFeedbackTitle = document.getElementById("physics-feedback-title");
+const physicsFeedbackAnswer = document.getElementById("physics-feedback-answer");
+const physicsExplain = document.getElementById("physics-explain");
+const physicsExplainText = document.getElementById("physics-explain-text");
+const physicsFeedbackWeak = document.getElementById("physics-feedback-weak");
+const physicsFeedbackNote = document.getElementById("physics-feedback-note");
+const physicsNextButton = document.getElementById("physics-next-button");
+
 // ユーザー関連
 const userBar = document.getElementById("user-bar");
 const currentUserLabel = document.getElementById("current-user-label");
@@ -191,6 +226,7 @@ let detailReturnTo = showLearningMenu;   // 詳細画面の「戻る」で戻る
 let workbookReturnTo = showLearningMenu; // ワークブック画面の「戻る」で戻る先
 let activeWorkbookId = null;             // 開いているワークブック
 let reorder = null;                      // 並べ替え問題の状態
+let physicsQuiz = null;                  // 物理プリントの学習状態
 
 let users = [];
 let currentUser = null;
@@ -248,6 +284,21 @@ const learningMenus = {
         { title: "Vision Quest WORKBOOK", icon: "📕", workbook: "vision-quest" },
         { title: "View Point Basic", icon: "📗" },
         { title: "期末対策プリント", icon: "🗒️" }
+      ]
+    }
+  ],
+  "物理": [
+    {
+      title: "プリント",
+      sub: "Physics Prints",
+      icon: "📝",
+      children: [
+        {
+          title: "確認テスト15〜19",
+          sub: "熱・仕事・波",
+          icon: "📄",
+          physicsWorkbook: "physics-prints"
+        }
       ]
     }
   ]
@@ -423,6 +474,7 @@ function hideAllScreens() {
   detailScreen.hidden = true;
   workbookScreen.hidden = true;
   reorderScreen.hidden = true;
+  physicsScreen.hidden = true;
   vocabularyScreen.hidden = true;
   targetScreen.hidden = true;
   wordsScreen.hidden = true;
@@ -475,7 +527,7 @@ function showCourses(subject) {
     const card = createMenuCard(course, subject, "📘", () => {
       selectedCourse = course;
 
-      if (subject === "英語") {
+      if (subject === "英語" || (subject === "理科" && course === "物理")) {
         showLearningMenu();
       } else {
         alert(subject + "・" + course + "を選択しました！");
@@ -526,9 +578,14 @@ function showList(parent) {
 
   parent.children.forEach((child) => {
     const card = createMenuCard(child.title, child.sub, child.icon, () => {
-      if (child.workbook) {
-        // 並べ替え問題のワークブック
-        showWorkbook(child.workbook, [selectedCourse, parent.title], parent.title, () => showList(parent));
+      if (child.workbook || child.physicsWorkbook) {
+        // ワークブック（英語の並べ替え / 物理の数式入力）
+        showWorkbook(
+          child.workbook || child.physicsWorkbook,
+          [selectedCourse, parent.title],
+          parent.title,
+          () => showList(parent)
+        );
       } else {
         showDetail(
           child.title,
@@ -1480,7 +1537,13 @@ function renderWorkbook() {
       sub += "　🔥 苦手 " + weakCount;
     }
 
-    const card = createMenuCard(section.title, sub, "📖", () => startReorder(section.id));
+    const card = createMenuCard(section.title, sub, "📖", () => {
+      if (WORKBOOKS[activeWorkbookId].answerMode === "physics") {
+        startPhysics(section.id);
+      } else {
+        startReorder(section.id);
+      }
+    });
     workbookSections.appendChild(card);
   });
 
@@ -1530,6 +1593,15 @@ function startReorder(sectionId) {
 function startTraining() {
   const weakList = collectWeakProblems();
   if (weakList.length === 0) return;
+
+  if (WORKBOOKS[activeWorkbookId].answerMode === "physics") {
+    const physicsRec = getWorkbookRecord(activeWorkbookId);
+    const physicsSorted = shuffle(weakList).sort(
+      (a, b) => weakOfItem(physicsRec.items[b.pid]) - weakOfItem(physicsRec.items[a.pid])
+    );
+    beginPhysics(physicsSorted.slice(0, WB_TRAINING_SIZE), "苦手特訓", "training", 0);
+    return;
+  }
 
   const rec = getWorkbookRecord(activeWorkbookId);
   const sorted = shuffle(weakList).sort(
@@ -1857,6 +1929,343 @@ function nextReorder() {
 }
 
 // ============================================================
+// 物理プリント（数式入力・選択問題・作図の自己採点）
+// ============================================================
+
+const PHYSICS_KEYS = [
+  "7", "8", "9", "÷", "×",
+  "4", "5", "6", "+", "−",
+  "1", "2", "3", "(", ")",
+  "0", ".", "/", "^", "×10^",
+  "√", "π", "²", "³", "Δ",
+  "λ", "μ", "⌫"
+];
+
+function startPhysics(sectionId) {
+  const wb = WORKBOOKS[activeWorkbookId];
+  const section = wb.sections.find((s) => s.id === sectionId);
+  if (!section) return;
+  const problems = sectionProblems(section);
+  if (problems.length === 0) return;
+  const rec = getWorkbookRecord(activeWorkbookId);
+  let start = problems.findIndex((p) => !isProblemDone(rec, p.pid));
+  if (start < 0) start = 0;
+  beginPhysics(problems, section.title, "section", start);
+}
+
+function beginPhysics(problems, title, mode, startIndex) {
+  physicsQuiz = {
+    title: title, mode: mode, problems: problems, index: startIndex,
+    attempts: 0, selected: [], hintShown: false, hintUsed: false,
+    phase: "answer", firstTryCount: 0, answeredCount: 0, clearedCount: 0
+  };
+  hideAllScreens();
+  physicsScreen.hidden = false;
+  loadPhysics();
+  window.scrollTo(0, 0);
+}
+
+function loadPhysics() {
+  const p = physicsQuiz.problems[physicsQuiz.index];
+  const total = physicsQuiz.problems.length;
+  physicsQuiz.attempts = 0;
+  physicsQuiz.selected = [];
+  physicsQuiz.hintShown = false;
+  physicsQuiz.hintUsed = false;
+  physicsQuiz.phase = "answer";
+
+  physicsProgressText.textContent =
+    physicsQuiz.title + "　" + (physicsQuiz.index + 1) + " / " + total + " 問";
+  physicsProgressBar.style.width = (physicsQuiz.index / total * 100) + "%";
+  physicsPromptLabel.textContent = p.label || "";
+  physicsQuestion.textContent = p.ja;
+  physicsFigureNote.textContent = p.figureNote || "";
+  physicsFigureNote.hidden = !p.figureNote;
+  physicsUnit.textContent = p.unit ? "答えの単位: " + p.unit + "（数値だけ入力）" : "";
+
+  physicsMessage.textContent = "";
+  physicsChoiceMessage.textContent = "";
+  physicsAnswerInput.value = "";
+  physicsChoices.innerHTML = "";
+  physicsHelp.hidden = true;
+  physicsInputArea.hidden = p.type !== "math";
+  physicsChoicesArea.hidden = p.type !== "choice";
+  physicsManualArea.hidden = p.type !== "manual";
+  physicsFeedback.hidden = true;
+  physicsGiveupButton.textContent = "わからない";
+  physicsGiveupChoiceButton.textContent = "わからない";
+
+  if (p.type === "math") renderPhysicsKeypad();
+  else if (p.type === "choice") renderPhysicsChoices();
+  window.scrollTo(0, 0);
+}
+
+function renderPhysicsKeypad() {
+  physicsKeypad.innerHTML = "";
+  PHYSICS_KEYS.forEach((key) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "physics-key";
+    button.textContent = key;
+    button.addEventListener("click", () => {
+      if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+      if (key === "⌫") physicsAnswerInput.value = physicsAnswerInput.value.slice(0, -1);
+      else physicsAnswerInput.value += key;
+    });
+    physicsKeypad.appendChild(button);
+  });
+  const clearButton = document.createElement("button");
+  clearButton.type = "button";
+  clearButton.className = "physics-key physics-key-wide";
+  clearButton.textContent = "すべて消去";
+  clearButton.addEventListener("click", () => {
+    if (physicsQuiz && physicsQuiz.phase === "answer") physicsAnswerInput.value = "";
+  });
+  physicsKeypad.appendChild(clearButton);
+}
+
+function renderPhysicsChoices() {
+  const p = physicsQuiz.problems[physicsQuiz.index];
+  physicsChoices.innerHTML = "";
+  (p.choices || []).forEach((choice) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "physics-option";
+    button.textContent = choice;
+    button.setAttribute("aria-pressed", physicsQuiz.selected.includes(choice) ? "true" : "false");
+    if (physicsQuiz.selected.includes(choice)) button.classList.add("selected");
+    button.addEventListener("click", () => {
+      if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+      if (p.multi) {
+        if (physicsQuiz.selected.includes(choice)) {
+          physicsQuiz.selected = physicsQuiz.selected.filter((x) => x !== choice);
+        } else physicsQuiz.selected.push(choice);
+      } else physicsQuiz.selected = [choice];
+      physicsChoiceMessage.textContent = "";
+      renderPhysicsChoices();
+    });
+    physicsChoices.appendChild(button);
+  });
+}
+
+function parsePhysicsExpression(raw) {
+  let source = String(raw || "").trim();
+  if (!source) return null;
+  source = source
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/．/g, ".")
+    .replace(/[＋]/g, "+")
+    .replace(/[−－]/g, "-")
+    .replace(/[×＊]/g, "*")
+    .replace(/[÷／]/g, "/")
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => "^" + "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c))
+    .replace(/π/g, "pi")
+    .replace(/√/g, "sqrt")
+    .replace(/\s+/g, "");
+
+  if (!/^[0-9.+\-*/^()pisqrt]+$/i.test(source)) return null;
+  const tokens = source.match(/\d+(?:\.\d*)?|\.\d+|pi|sqrt|[()+\-*/^]/gi);
+  if (!tokens || tokens.join("") !== source) return null;
+
+  let at = 0;
+  function peek() { return tokens[at]; }
+  function take() { return tokens[at++]; }
+  function expression() {
+    let value = term();
+    while (peek() === "+" || peek() === "-") {
+      const op = take(), right = term();
+      value = op === "+" ? value + right : value - right;
+    }
+    return value;
+  }
+  function term() {
+    let value = power();
+    while (peek() === "*" || peek() === "/") {
+      const op = take(), right = power();
+      value = op === "*" ? value * right : value / right;
+    }
+    return value;
+  }
+  function power() {
+    const value = unary();
+    if (peek() === "^") { take(); return Math.pow(value, power()); }
+    return value;
+  }
+  function unary() {
+    if (peek() === "+") { take(); return unary(); }
+    if (peek() === "-") { take(); return -unary(); }
+    return primary();
+  }
+  function primary() {
+    const token = take();
+    if (token === "pi") return Math.PI;
+    if (token === "sqrt") {
+      const v = unary();
+      return v < 0 ? NaN : Math.sqrt(v);
+    }
+    if (token === "(") {
+      const value = expression();
+      if (take() !== ")") throw new Error("括弧が閉じていません");
+      return value;
+    }
+    const number = Number(token);
+    if (!Number.isFinite(number)) throw new Error("数式を確認してください");
+    return number;
+  }
+  try {
+    const result = expression();
+    if (at !== tokens.length || !Number.isFinite(result)) return null;
+    return result;
+  } catch (e) {
+    return null;
+  }
+}
+
+function physicsMathIsCorrect(input, p) {
+  const candidate = String(input || "").split("=").pop();
+  const typed = parsePhysicsExpression(candidate);
+  if (typed === null) return false;
+  const expected = [p.answer].concat(p.alts || []);
+  return expected.some((answer) => {
+    const value = parsePhysicsExpression(answer);
+    return value !== null && Math.abs(typed - value) <= Math.max(1e-9, Math.abs(value) * 1e-6);
+  });
+}
+
+function physicsChoiceIsCorrect(selected, p) {
+  const expected = (p.answerChoices || []).slice().sort();
+  const actual = selected.slice().sort();
+  return expected.length === actual.length && expected.every((x, i) => x === actual[i]);
+}
+
+function checkPhysicsAnswer() {
+  if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+  const p = physicsQuiz.problems[physicsQuiz.index];
+  let ok = false;
+  if (p.type === "math") {
+    if (!physicsAnswerInput.value.trim()) {
+      physicsMessage.textContent = "数式キーを使って答えを入力してください。";
+      return;
+    }
+    ok = physicsMathIsCorrect(physicsAnswerInput.value, p);
+  } else if (p.type === "choice") {
+    if (physicsQuiz.selected.length === 0) {
+      physicsChoiceMessage.textContent = "選択肢をタップしてください。";
+      return;
+    }
+    ok = physicsChoiceIsCorrect(physicsQuiz.selected, p);
+  }
+
+  physicsQuiz.attempts += 1;
+  if (ok) finishPhysics(false, false);
+  else if (p.type === "choice") {
+    physicsChoiceMessage.textContent = "まだ正解ではありません。選択肢を見直して、もう一度答えてみましょう。";
+  } else {
+    physicsMessage.textContent = "まだ正解ではありません。式を見直して、もう一度答えてみましょう。";
+  }
+}
+
+function giveUpPhysics() {
+  if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+  const p = physicsQuiz.problems[physicsQuiz.index];
+  if (!physicsQuiz.hintShown && p.hint) {
+    physicsQuiz.hintShown = true;
+    physicsQuiz.hintUsed = true;
+    physicsHelpText.textContent = p.hint;
+    physicsHelp.hidden = false;
+    physicsGiveupButton.textContent = "それでもわからない（答えを見る）";
+    physicsGiveupChoiceButton.textContent = "それでもわからない（答えを見る）";
+    physicsMessage.textContent = "ヒントを見て、もう一度考えてみましょう。";
+    physicsChoiceMessage.textContent = "ヒントを見て、もう一度考えてみましょう。";
+    return;
+  }
+  finishPhysics(true, false);
+}
+
+function finishPhysics(gaveUp, selfChecked) {
+  if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+  const p = physicsQuiz.problems[physicsQuiz.index];
+  const rec = getWorkbookRecord(activeWorkbookId);
+  const before = weakOfItem(rec.items[p.pid]);
+  const clean = !gaveUp && !physicsQuiz.hintUsed && physicsQuiz.attempts <= 1;
+
+  let delta;
+  if (gaveUp) delta = WB_WEAK_GIVEUP;
+  else if (clean) delta = -WB_WEAK_DOWN;
+  else delta = WB_WEAK_ASSISTED;
+  const after = Math.max(0, Math.min(WB_WEAK_MAX, before + delta));
+
+  rec.items[p.pid] = {
+    done: true, firstTry: clean, tries: physicsQuiz.attempts,
+    weak: after, hintUsed: physicsQuiz.hintUsed,
+    gaveUp: gaveUp, selfChecked: !!selfChecked
+  };
+  saveUserData();
+
+  physicsQuiz.phase = "result";
+  physicsQuiz.answeredCount += 1;
+  if (clean) physicsQuiz.firstTryCount += 1;
+  if (before >= WB_WEAK_THRESHOLD && after < WB_WEAK_THRESHOLD) physicsQuiz.clearedCount += 1;
+
+  physicsInputArea.hidden = true;
+  physicsChoicesArea.hidden = true;
+  physicsManualArea.hidden = true;
+  physicsHelp.hidden = true;
+  physicsFeedback.hidden = false;
+
+  if (gaveUp) {
+    physicsFeedbackTitle.textContent = "答え・解説を確認しましょう";
+    physicsFeedbackTitle.className = "feedback-title ng";
+  } else if (selfChecked) {
+    physicsFeedbackTitle.textContent = "⭕ 自力でできたと記録しました";
+    physicsFeedbackTitle.className = "feedback-title ok";
+  } else {
+    let title = "⭕ 正解！";
+    if (physicsQuiz.hintUsed) title += "（ヒントを使いました）";
+    else if (physicsQuiz.attempts > 1) title += "（" + physicsQuiz.attempts + "回目）";
+    physicsFeedbackTitle.textContent = title;
+    physicsFeedbackTitle.className = "feedback-title ok";
+  }
+
+  physicsFeedbackAnswer.textContent = p.unit ? p.answer + " " + p.unit : p.answer;
+  physicsExplainText.textContent = p.explain || "";
+  physicsExplain.hidden = !p.explain;
+
+  let weakText = "苦手度 " + before + " → " + after;
+  if (after >= WB_WEAK_THRESHOLD) weakText += "（苦手特訓の対象です）";
+  else if (before >= WB_WEAK_THRESHOLD) weakText += "（苦手を克服しました！）";
+  physicsFeedbackWeak.textContent = weakText;
+
+  const isLast = physicsQuiz.index + 1 >= physicsQuiz.problems.length;
+  if (isLast) {
+    physicsFeedbackNote.textContent = physicsQuiz.mode === "training"
+      ? "苦手特訓の結果: 苦手を克服 " + physicsQuiz.clearedCount + " 問 / ヒントなしで1回で正解 " +
+        physicsQuiz.firstTryCount + " 問（全 " + physicsQuiz.answeredCount + " 問）"
+      : "このプリントの結果: ヒントなしで1回で正解 " + physicsQuiz.firstTryCount +
+        " / " + physicsQuiz.answeredCount + " 問";
+    physicsNextButton.textContent = physicsQuiz.mode === "training" ? "苦手特訓を終える" : "プリント一覧に戻る";
+  } else {
+    physicsFeedbackNote.textContent = "";
+    physicsNextButton.textContent = "次へ";
+  }
+  physicsFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function finishPhysicsManual(gaveUp) {
+  if (!physicsQuiz || physicsQuiz.phase !== "answer") return;
+  physicsQuiz.attempts = gaveUp ? 0 : 1;
+  finishPhysics(gaveUp, !gaveUp);
+}
+
+function nextPhysics() {
+  if (!physicsQuiz || physicsQuiz.phase !== "result") return;
+  if (physicsQuiz.index + 1 < physicsQuiz.problems.length) {
+    physicsQuiz.index += 1;
+    loadPhysics();
+  } else showWorkbook(activeWorkbookId);
+}
+
+// ============================================================
 // イベント登録
 // ============================================================
 
@@ -1896,6 +2305,19 @@ reorderClearButton.addEventListener("click", clearReorder);
 reorderGiveUpButton.addEventListener("click", giveUpReorder);
 reorderExplainButton.addEventListener("click", showReorderExplain);
 reorderNextButton.addEventListener("click", nextReorder);
+
+// 物理プリント
+physicsQuitButton.addEventListener("click", () => showWorkbook(activeWorkbookId));
+physicsCheckButton.addEventListener("click", checkPhysicsAnswer);
+physicsCheckChoiceButton.addEventListener("click", checkPhysicsAnswer);
+physicsClearButton.addEventListener("click", () => {
+  if (physicsQuiz && physicsQuiz.phase === "answer") physicsAnswerInput.value = "";
+});
+physicsGiveupButton.addEventListener("click", giveUpPhysics);
+physicsGiveupChoiceButton.addEventListener("click", giveUpPhysics);
+physicsManualDoneButton.addEventListener("click", () => finishPhysicsManual(false));
+physicsManualShowAnswerButton.addEventListener("click", () => finishPhysicsManual(true));
+physicsNextButton.addEventListener("click", nextPhysics);
 
 // 最初の画面から単語帳(ターゲット1900)を開く
 mainVocabularyButton.addEventListener("click", showVocabulary);
