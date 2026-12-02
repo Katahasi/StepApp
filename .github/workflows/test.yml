@@ -1,7 +1,7 @@
 name: StepApp tests
 on:
   push:
-    branches: ["feature/kobun-tango-315"]
+    branches: ["feature/kobun-tango-315", "feature/kobun-target-system"]
   pull_request:
     branches: ["main"]
 jobs:

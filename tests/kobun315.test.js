@@ -31,10 +31,19 @@ test("PDF掲載番号の代表語が一致する", () => {
 });
 
 test("画面・イベント・記録の接続点が存在する", () => {
-  for (const id of ["kobun-screen","kobun-quiz-screen","kobun-list-screen","kobun-start-all","kobun-start-weak","kobun-reveal","kobun-remember","kobun-again"]) {
+  for (const id of ["kobun-screen","kobun-quiz-screen","kobun-list-screen","kobun-start-all","kobun-start-weak","kobun-choices","kobun-feedback","kobun-next","kobun-word-filters","kobun-stat-due"]) {
     assert.ok(html.includes('id="' + id + '"'), "missing HTML id: " + id);
   }
-  for (const name of ["showKobunHome","startKobunQuiz","answerKobun","renderKobunList","kobun315"]) {
+  for (const name of ["showKobunHome","startKobunQuiz","pickKobunChoice","applyKobunResult","renderKobunList","kobunBuildSession","kobunEnsureSession"]) {
     assert.ok(app.includes(name), "missing app integration: " + name);
   }
+});
+
+test("古文単語帳は4択とターゲット式の復習記録を使う", () => {
+  assert.match(app, /KOBUN_INTERVALS = INTERVALS/);
+  assert.match(app, /newTargetFor\(backlog\)/);
+  assert.match(app, /WEAK_THRESHOLD/);
+  assert.match(app, /kobunBuildChoices/);
+  assert.match(html, /kobun-choices/);
+  assert.match(html, /kobun-word-filters/);
 });
