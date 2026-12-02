@@ -1575,3 +1575,4 @@ const KOBUN315_WORDS = [
     "meaning": "御覧になる"
   }
 ];
+if (typeof module !== "undefined") module.exports = KOBUN315_WORDS;
