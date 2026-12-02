@@ -2344,7 +2344,7 @@ function showKobunHome(mode,returnTo){kobunMode=mode||"all";if(returnTo)kobunRet
 function kobunCurrentSlot(){return currentSlot();}
 function kobunEnsureDay(){
   const t=userData.kobun315,today=todayString();
-  if(!t.plan||t.plan.date!==today||!t.plan.sessions){t.plan={date:today,sessions:{am:null,pm:null}};saveUserData();}
+  if(!t.plan||t.plan.date!==today||t.plan.mode!==kobunMode||!t.plan.sessions){t.plan={date:today,mode:kobunMode,sessions:{am:null,pm:null}};saveUserData();}
   return t.plan;
 }
 function kobunBuildSession(slot){
@@ -2555,11 +2555,10 @@ kobunListBackButton.addEventListener("click",()=>showKobunHome(kobunMode,kobunRe
 document.getElementById("kobun-next").addEventListener("click",nextKobunQuestion);
 document.getElementById("kobun-search").addEventListener("input",renderKobunList);
 document.getElementById("kobun-word-filters").addEventListener("click",e=>{const chip=e.target.closest(".chip");if(!chip)return;kobunListFilter=chip.dataset.filter;renderKobunList();});
-document.getElementById("kobun-open-list-button").addEventListener("click",showKobunList);
-document.getElementById("kobun-start-button").addEventListener("click",()=>startKobunQuiz("all"));
+
 document.getElementById("kobun-advance-day").addEventListener("click",()=>{userData.dayOffset+=1;userData.kobun315.plan=null;saveUserData();renderKobunHome();});
 document.getElementById("kobun-toggle-slot").addEventListener("click",()=>{userData.testSlot=userData.testSlot==="am"?"pm":userData.testSlot==="pm"?null:"am";userData.kobun315.plan=null;saveUserData();renderKobunHome();});
-document.getElementById("kobun-reset-plan").addEventListener("click",()=>{if(!confirm("古文単語315の学習記録をリセットしますか？"))return;userData.kobun315={words:{},plan:null};saveUserData();renderKobunHome();});
+
 
 // ユーザー
 switchUserButton.addEventListener("click", showUserScreen);
