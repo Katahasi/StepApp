@@ -394,6 +394,9 @@
 
       <section class="subjects">
 
+        <button class="subject" data-vocabulary="重要古文単語315">
+          <span class="subject-icon">📜</span><span>重要古文単語315</span><small>古文単語・全315語</small>
+        </button>
         <button class="subject" data-vocabulary="ターゲット1900">
           <span class="subject-icon">📘</span>
           <span>ターゲット1900</span>
@@ -506,6 +509,20 @@
     </section>
 
 
+    <section id="kobun-screen" hidden>
+      <button id="kobun-back-button" class="back-button">← 戻る</button>
+      <section class="welcome"><p id="kobun-date-label">単語帳</p><h2 id="kobun-title">重要古文単語315</h2></section>
+      <div class="panel"><h3>学習状況</h3><p id="kobun-progress" class="panel-main">0 / 315 語 学習済み</p><div class="progress"><div id="kobun-progress-bar" class="progress-bar"></div></div><p id="kobun-weak-count" class="note">苦手 0語</p></div>
+      <div class="panel"><h3>学習する</h3><button id="kobun-start-all" class="primary-button">全315語を学習する</button><button id="kobun-start-weak" class="secondary-button">苦手特訓を始める</button><button id="kobun-open-list" class="secondary-button">315語の一覧を見る</button><button id="kobun-reset" class="secondary-button danger">古文単語の記録をリセット</button><p class="note">意味を確認して「覚えた」または「もう一度」を選ぶと、学習記録と苦手度が更新されます。</p></div>
+    </section>
+    <section id="kobun-quiz-screen" hidden>
+      <div class="quiz-top"><button id="kobun-quiz-back" class="back-button">← 中断</button><span id="kobun-quiz-progress" class="quiz-progress-text"></span></div>
+      <div class="progress"><div id="kobun-quiz-bar" class="progress-bar"></div></div>
+      <div class="panel kobun-card"><p class="note">次の古文単語の意味を答えてください。</p><h2 id="kobun-prompt" class="kobun-prompt"></h2><p id="kobun-meaning" class="kobun-meaning" hidden></p><button id="kobun-reveal" class="primary-button">意味を見る</button><div id="kobun-answer-actions" hidden><button id="kobun-remember" class="primary-button">覚えた</button><button id="kobun-again" class="secondary-button">もう一度</button></div></div>
+    </section>
+    <section id="kobun-list-screen" hidden>
+      <button id="kobun-list-back" class="back-button">← 学習状況に戻る</button><section class="welcome"><p>重要古文単語315</p><h2>単語一覧</h2></section><input id="kobun-search" class="kobun-search" type="search" placeholder="単語・意味を検索"><p id="kobun-list-count" class="note"></p><ul id="kobun-word-list" class="word-list"></ul>
+    </section>
     <!-- ⑦ クイズ画面 -->
     <section id="quiz-screen" hidden>
 
@@ -650,6 +667,7 @@
   <script src="LogicAndExpression-workbook.js"></script>
   <script src="Physics-prints.js"></script>
   <script src="Physics-figures.js"></script>
+  <script src="kobun315-words.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
 

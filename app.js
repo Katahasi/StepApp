@@ -16,6 +16,9 @@ const targetScreen = document.getElementById("target-screen");
 const wordsScreen = document.getElementById("words-screen");
 const quizScreen = document.getElementById("quiz-screen");
 const setResultScreen = document.getElementById("set-result-screen");
+const kobunScreen = document.getElementById("kobun-screen");
+const kobunQuizScreen = document.getElementById("kobun-quiz-screen");
+const kobunListScreen = document.getElementById("kobun-list-screen");
 
 const courseTitle = document.getElementById("course-title");
 const courseList = document.getElementById("course-list");
@@ -36,6 +39,10 @@ const detailBackButton = document.getElementById("detail-back-button");
 
 const mainVocabularyButton = document.getElementById("main-vocabulary-button");
 const vocabularyBackButton = document.getElementById("vocabulary-back-button");
+const kobunBackButton = document.getElementById("kobun-back-button"), kobunDateLabel = document.getElementById("kobun-date-label"), kobunTitle = document.getElementById("kobun-title"), kobunProgress = document.getElementById("kobun-progress"), kobunWeakCount = document.getElementById("kobun-weak-count");
+const kobunStartAllButton = document.getElementById("kobun-start-all"), kobunStartWeakButton = document.getElementById("kobun-start-weak"), kobunOpenListButton = document.getElementById("kobun-open-list"), kobunResetButton = document.getElementById("kobun-reset");
+const kobunQuizBackButton = document.getElementById("kobun-quiz-back"), kobunQuizProgress = document.getElementById("kobun-quiz-progress"), kobunQuizBar = document.getElementById("kobun-quiz-bar"), kobunPrompt = document.getElementById("kobun-prompt"), kobunMeaning = document.getElementById("kobun-meaning"), kobunRevealButton = document.getElementById("kobun-reveal"), kobunRememberButton = document.getElementById("kobun-remember"), kobunAgainButton = document.getElementById("kobun-again");
+const kobunListBackButton = document.getElementById("kobun-list-back"), kobunSearch = document.getElementById("kobun-search"), kobunWordList = document.getElementById("kobun-word-list"), kobunListCount = document.getElementById("kobun-list-count");
 
 // ワークブック(セクション一覧・苦手特訓)
 const workbookBackButton = document.getElementById("workbook-back-button");
@@ -292,6 +299,7 @@ const learningMenus = {
       ]
     }
   ],
+  "古典": [{ title: "単語・テスト対策", sub: "Classical Japanese", icon: "📜", children: [{ title: "期末範囲（41〜80・290〜315）", sub: "古文単語66語", icon: "📝", kobunRange: true }] }],
   "物理": [
     {
       title: "プリント",
@@ -359,6 +367,7 @@ function defaultUserData() {
     dayOffset: 0,
     testSlot: null, // テスト用: null(自動) / "am" / "pm"
     target1900: defaultTargetData(),
+    kobun315: { words: {} }, // ターゲット1900と独立した古文単語の記録
     workbook: {}    // ワークブックの記録(ワークブックごと)
   };
 }
@@ -374,6 +383,7 @@ function loadUserData(name) {
   if (t.version !== TARGET1900_VERSION) {
     const fresh = defaultUserData();
     fresh.workbook = data.workbook || {};
+    fresh.kobun315 = data.kobun315 || { words: {} };
     return fresh;
   }
 
@@ -385,6 +395,7 @@ function loadUserData(name) {
       words: t.words || {},
       plan: t.plan || null
     },
+    kobun315: data.kobun315 || { words: {} },
     workbook: data.workbook || {}
   };
 }
@@ -485,6 +496,7 @@ function hideAllScreens() {
   wordsScreen.hidden = true;
   quizScreen.hidden = true;
   setResultScreen.hidden = true;
+  kobunScreen.hidden = true; kobunQuizScreen.hidden = true; kobunListScreen.hidden = true;
 }
 
 // メニュー用のカードボタンを作る(sub は省略できる)
@@ -532,7 +544,7 @@ function showCourses(subject) {
     const card = createMenuCard(course, subject, "📘", () => {
       selectedCourse = course;
 
-      if (subject === "英語" || (subject === "理科" && course === "物理")) {
+      if (subject === "英語" || (subject === "国語" && course === "古典") || (subject === "理科" && course === "物理")) {
         showLearningMenu();
       } else {
         alert(subject + "・" + course + "を選択しました！");
@@ -583,7 +595,9 @@ function showList(parent) {
 
   parent.children.forEach((child) => {
     const card = createMenuCard(child.title, child.sub, child.icon, () => {
-      if (child.workbook || child.physicsWorkbook) {
+      if (child.kobunRange) {
+        showKobunHome("range", () => showList(parent));
+      } else if (child.workbook || child.physicsWorkbook) {
         // ワークブック（英語の並べ替え / 物理の数式入力）
         showWorkbook(
           child.workbook || child.physicsWorkbook,
@@ -2295,6 +2309,20 @@ function nextPhysics() {
   } else showWorkbook(activeWorkbookId);
 }
 
+// ===== 重要古文単語315 =====
+let kobunMode = "all", kobunReturnTo = showVocabulary, kobunQuiz = null;
+function kobunRecord(){if(!userData.kobun315||typeof userData.kobun315!=="object")userData.kobun315={words:{}};if(!userData.kobun315.words||typeof userData.kobun315.words!=="object")userData.kobun315.words={};return userData.kobun315.words;}
+function kobunRangeWords(){return KOBUN315_WORDS.filter((w,i)=>(i>=40&&i<=79)||(i>=289&&i<=314));}
+function showKobunHome(mode,returnTo){kobunMode=mode||"all";if(returnTo)kobunReturnTo=returnTo;hideAllScreens();kobunScreen.hidden=false;renderKobunHome();window.scrollTo(0,0);}
+function renderKobunHome(){const r=kobunRecord(),src=kobunMode==="range"?kobunRangeWords():KOBUN315_WORDS,total=src.length,learned=src.filter(w=>r[w.id]&&r[w.id].seen>0).length,weak=src.filter(w=>r[w.id]&&r[w.id].weak>=3).length;kobunDateLabel.textContent=kobunMode==="range"?"国語 ＞ 古典 ＞ 期末対策":"単語帳";kobunTitle.textContent=kobunMode==="range"?"期末範囲（66語）":"重要古文単語315";kobunProgress.textContent=learned+" / "+total+" 語 学習済み";document.getElementById("kobun-progress-bar").style.width=(learned/total*100)+"%";kobunWeakCount.textContent="苦手 "+weak+"語";kobunStartAllButton.textContent=kobunMode==="range"?"期末範囲66語を学習する":"全315語を学習する";kobunStartWeakButton.textContent="苦手特訓を始める（"+weak+"語）";kobunStartWeakButton.disabled=weak===0;}
+function startKobunQuiz(mode){const r=kobunRecord();let src=kobunMode==="range"?kobunRangeWords():KOBUN315_WORDS.slice();if(mode==="weak")src=src.filter(w=>r[w.id]&&r[w.id].weak>=3).sort((x,y)=>(r[y.id].weak||0)-(r[x.id].weak||0));else src=shuffle(src);if(!src.length){alert("苦手特訓の対象はまだありません。まず単語を学習してください。");return;}kobunQuiz={items:src,index:0,revealed:false,remembered:0,mode};loadKobunQuestion();}
+function loadKobunQuestion(){if(!kobunQuiz||kobunQuiz.index>=kobunQuiz.items.length){finishKobunQuiz();return;}const w=kobunQuiz.items[kobunQuiz.index];kobunQuiz.revealed=false;kobunQuizProgress.textContent=(kobunQuiz.index+1)+" / "+kobunQuiz.items.length+" 語";kobunQuizBar.style.width=(kobunQuiz.index/kobunQuiz.items.length*100)+"%";kobunPrompt.textContent=w.word;kobunMeaning.textContent=w.meaning;kobunMeaning.hidden=true;kobunRevealButton.hidden=false;document.getElementById("kobun-answer-actions").hidden=true;hideAllScreens();kobunQuizScreen.hidden=false;window.scrollTo(0,0);}
+function revealKobunMeaning(){if(!kobunQuiz||kobunQuiz.revealed)return;kobunQuiz.revealed=true;kobunMeaning.hidden=false;kobunRevealButton.hidden=true;document.getElementById("kobun-answer-actions").hidden=false;}
+function answerKobun(ok){if(!kobunQuiz||!kobunQuiz.revealed)return;const w=kobunQuiz.items[kobunQuiz.index],r=kobunRecord(),old=r[w.id]||{};r[w.id]={seen:(old.seen||0)+1,remembered:(old.remembered||0)+(ok?1:0),weak:Math.max(0,Math.min(5,(old.weak||0)+(ok?-1:2))),last:new Date().toISOString()};if(ok)kobunQuiz.remembered++;saveUserData();kobunQuiz.index++;loadKobunQuestion();}
+function finishKobunQuiz(){const n=kobunQuiz.items.length,ok=kobunQuiz.remembered,mode=kobunQuiz.mode;kobunQuiz=null;alert((mode==="weak"?"苦手特訓":"学習")+"終了！\n"+n+"語中「覚えた」："+ok+"語");showKobunHome(kobunMode,kobunReturnTo);}
+function showKobunList(){hideAllScreens();kobunListScreen.hidden=false;kobunSearch.value="";renderKobunList();window.scrollTo(0,0);}
+function renderKobunList(){const q=kobunSearch.value.trim().toLowerCase(),r=kobunRecord(),items=KOBUN315_WORDS.filter(w=>!q||(w.word+" "+w.meaning).toLowerCase().includes(q));kobunListCount.textContent=items.length+" / 315 語";kobunWordList.innerHTML="";items.forEach(w=>{const rec=r[w.id]||{},li=document.createElement("li"),t=document.createElement("strong"),m=document.createElement("span"),st=document.createElement("small");li.className="word-item";t.textContent=w.id.slice(-3)+". "+w.word;m.textContent=w.meaning;st.textContent=rec.seen?"学習 "+rec.seen+"回・苦手度 "+(rec.weak||0):"未学習";li.append(t,m,st);kobunWordList.appendChild(li);});}
+
 // ============================================================
 // イベント登録
 // ============================================================
@@ -2360,11 +2388,26 @@ document.querySelectorAll("[data-vocabulary]").forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.vocabulary === "ターゲット1900") {
       showTargetHome();
+    } else if (button.dataset.vocabulary === "重要古文単語315") {
+      showKobunHome("all", showVocabulary);
     } else {
       alert(button.dataset.vocabulary + "を選択しました！");
     }
   });
 });
+
+// 古文単語315の操作
+kobunBackButton.addEventListener("click",()=>kobunReturnTo());
+kobunStartAllButton.addEventListener("click",()=>startKobunQuiz("all"));
+kobunStartWeakButton.addEventListener("click",()=>startKobunQuiz("weak"));
+kobunOpenListButton.addEventListener("click",showKobunList);
+kobunResetButton.addEventListener("click",()=>{if(!confirm("古文単語315の学習記録だけをリセットします。よろしいですか？"))return;userData.kobun315={words:{}};saveUserData();renderKobunHome();});
+kobunQuizBackButton.addEventListener("click",()=>showKobunHome(kobunMode,kobunReturnTo));
+kobunRevealButton.addEventListener("click",revealKobunMeaning);
+kobunRememberButton.addEventListener("click",()=>answerKobun(true));
+kobunAgainButton.addEventListener("click",()=>answerKobun(false));
+kobunListBackButton.addEventListener("click",()=>showKobunHome(kobunMode,kobunReturnTo));
+kobunSearch.addEventListener("input",renderKobunList);
 
 // ユーザー
 switchUserButton.addEventListener("click", showUserScreen);
