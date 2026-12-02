@@ -69,7 +69,7 @@ body {
 main {
   max-width: 850px;
   margin: auto;
-  padding: 35px 7%;
+  padding: max(35px, env(safe-area-inset-top)) 7% 35px;
 }
 
 .welcome {
@@ -87,6 +87,9 @@ main {
 }
 
 .back-button {
+  position: relative;
+  z-index: 1;
+  touch-action: manipulation;
   margin-bottom: 18px;
   padding: 8px 14px;
   border: 1px solid #e9eaf0;
