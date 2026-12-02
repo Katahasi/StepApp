@@ -2407,8 +2407,8 @@ function loadKobunQuestion(){
   if(!kobunQuiz||kobunQuiz.index>=kobunQuiz.items.length){finishKobunQuiz();return;}
   const id=kobunQuiz.items[kobunQuiz.index],w=KOBUN315_WORDS.find(x=>x.id===id);
   kobunQuiz.current=w;kobunQuiz.phase="choice";
-  const total=kobunQuiz.items.length,pos=kobunQuiz.index;
-  document.getElementById("kobun-quiz-progress").textContent=(pos+1)+" / "+total+" 問";
+  const total=kobunQuiz.items.length,pos=kobunQuiz.index,setIndex=Math.floor(pos/SET_SIZE),setStart=setIndex*SET_SIZE,setLen=Math.min(SET_SIZE,total-setStart);
+  document.getElementById("kobun-quiz-progress").textContent="セット "+(setIndex+1)+" / "+Math.ceil(total/SET_SIZE)+"　"+(pos-setStart+1)+" / "+setLen+" 問";
   document.getElementById("kobun-quiz-bar").style.width=(pos/total*100)+"%";
   document.getElementById("kobun-prompt").textContent=w.word;
   document.getElementById("kobun-question-label").textContent=kobunQuiz.mode==="scheduled"?(kobunQuiz.slot==="am"?"午前の復習":"夕方の新単語"):"苦手特訓";
