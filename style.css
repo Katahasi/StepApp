@@ -1019,3 +1019,6 @@ footer {
   width:min(94vw,960px); max-height:78vh; flex:0 1 auto;
   border-radius:14px; cursor:zoom-out;
 }
+
+/* 古文単語315 */
+.kobun-card{text-align:center;padding:28px 18px}.kobun-prompt{font-size:clamp(28px,6vw,40px);line-height:1.5;margin:24px 0}.kobun-meaning{font-size:19px;line-height:1.9;white-space:pre-wrap;margin:18px 0 24px}.kobun-search{width:100%;box-sizing:border-box;padding:13px 14px;margin:8px 0 12px;border:1px solid #d9dce8;border-radius:12px;font-size:16px}.kobun-card button{margin-top:10px}#kobun-answer-actions{display:grid;gap:10px}
