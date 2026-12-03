@@ -1,0 +1,72 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const words = require("../kobun315-words.js");
+const app = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+function functionBody(name) {
+  const start = app.indexOf("function " + name + "(");
+  assert.notEqual(start, -1, "function not found: " + name);
+  const next = app.indexOf("\nfunction ", start + 10);
+  return app.slice(start, next < 0 ? app.length : next);
+}
+
+test("315語をPDF掲載順で重複なく収録している", () => {
+  assert.equal(words.length, 315);
+  assert.equal(new Set(words.map((w) => w.id)).size, 315);
+  for (const word of words) {
+    assert.match(word.id, /^kobun-\d{3}$/);
+    assert.ok(word.word.trim());
+    assert.ok(word.meaning.trim());
+  }
+});
+
+test("期末指定範囲の境界語が一致する", () => {
+  assert.equal(words[40].id, "kobun-041");
+  assert.equal(words[40].word, "ありがたし");
+  assert.equal(words[79].id, "kobun-080");
+  assert.equal(words[79].word, "ゆくりなし");
+  assert.equal(words[289].id, "kobun-290");
+  assert.equal(words[289].word, "のたまふ、のたまはす");
+  assert.equal(words[314].id, "kobun-315");
+  assert.equal(words[314].word, "御覧ず");
+});
+
+test("古文単語315はターゲット1900と同じ画面を使う", () => {
+  assert.match(html, /data-vocabulary="重要古文単語315"/);
+  assert.match(html, /id="target-screen"/);
+  assert.match(html, /id="words-screen"/);
+  assert.match(html, /id="quiz-screen"/);
+  assert.match(html, /id="set-result-screen"/);
+  assert.doesNotMatch(html, /id="kobun-(?:screen|quiz-screen|list-screen)"/);
+  assert.match(html, /id="target-book-title"/);
+});
+
+test("両単語帳は同じ忘却曲線・出題計画・記録関数を共有する", () => {
+  assert.match(app, /const INTERVALS = \[1, 4, 10, 21, 45, 90, 180\]/);
+  assert.match(app, /function activeBookData\(\)/);
+  assert.match(app, /function activeBookWords\(\)/);
+  for (const name of ["applyResult", "buildSession", "ensureDay", "getSession", "renderTargetHome", "statusOf", "renderWordList", "recordResult", "goNext", "showSetResult"]) {
+    assert.match(functionBody(name), /activeBookData|activeBookWords|activeBookWordsById|getSession|ensureSession/);
+  }
+  assert.match(app, /kobun315: defaultKobunData\(\)/);
+  assert.match(app, /kobun315,\s*workbook/);
+});
+
+test("古文側は最初から4択で意味を選ぶ", () => {
+  const load = functionBody("loadQuestion");
+  const pick = functionBody("pickChoice");
+  assert.match(load, /showChoices\("意味を選択してください。"\)/);
+  assert.match(load, /quizInputArea\.hidden = true/);
+  assert.match(pick, /current\.word\.ja/);
+  assert.match(pick, /recordResult\(isCorrect\)/);
+  assert.match(app, /KOBUN315_BOOK_WORDS\.map\(\(w\) => w\.ja\.trim\(\)\)/);
+});
+
+test("意味の4択候補は315語の中から重複を除いて作れる", () => {
+  const meanings = new Set(words.map((w) => w.meaning.trim()).filter(Boolean));
+  assert.ok(meanings.size >= 4);
+});
