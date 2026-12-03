@@ -419,7 +419,31 @@ function normalizeKobunData(source, dayOffset) {
     };
   });
 
-  const plan = source.plan && source.plan.sessions ? source.plan : null;
+  let plan = null;
+  if (source.plan && source.plan.sessions && (!source.plan.mode || source.plan.mode === "all")) {
+    const sessions = {};
+    ["am", "pm"].forEach((slot) => {
+      const oldSession = source.plan.sessions[slot];
+      if (!oldSession) {
+        sessions[slot] = null;
+        return;
+      }
+      const convertId = (value) => {
+        const match = String(value).match(/^kobun-(\\d{3})$/);
+        const id = match ? Number(match[1]) : Number(value);
+        return Number.isInteger(id) && id >= 1 && id <= KOBUN315_BOOK_WORDS.length ? id : null;
+      };
+      sessions[slot] = {
+        ...oldSession,
+        queue: (oldSession.queue || []).map(convertId).filter((id) => id !== null),
+        log: (oldSession.log || []).map((entry) => {
+          const id = convertId(entry.id);
+          return id === null ? null : { ...entry, id };
+        }).filter(Boolean)
+      };
+    });
+    plan = { date: source.plan.date, sessions };
+  }
   return { version: KOBUN315_VERSION, words, plan };
 }
 
