@@ -429,7 +429,7 @@ function normalizeKobunData(source, dayOffset) {
         return;
       }
       const convertId = (value) => {
-        const match = String(value).match(/^kobun-(\\d{3})$/);
+        const match = String(value).match(/^kobun-(\d{3})$/);
         const id = match ? Number(match[1]) : Number(value);
         return Number.isInteger(id) && id >= 1 && id <= KOBUN315_BOOK_WORDS.length ? id : null;
       };
