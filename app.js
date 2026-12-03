@@ -1476,8 +1476,8 @@ function showFeedback(isCorrect, fromChoice) {
 
   quizInputArea.hidden = true;
   quizFeedback.hidden = false;
-  quizFeedbackSentence.hidden = isKobunBook();
-  quizFeedbackSentenceJa.hidden = isKobunBook();
+  quizFeedbackSentence.hidden = false;
+  quizFeedbackSentenceJa.hidden = false;
 
   if (!fromChoice) {
     quizFeedbackTitle.textContent = "⭕ 正解！";
