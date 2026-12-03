@@ -279,6 +279,14 @@ function activeBookWords() {
 function activePlanKey() {
   return isKobunBook() && activeVocabularyRange === "test" ? "testPlan" : "plan";
 }
+function isAnytimeVocabularyRange() {
+  return isKobunBook() && activeVocabularyRange === "test";
+}
+function vocabularyStudySlot() {
+  // 教科メニューのテスト範囲は、時刻に関係なくいつでも学習できる。
+  // 出題計画は専用の夕方枠として内部管理し、通常単語帳の時間割には影響させない。
+  return isAnytimeVocabularyRange() ? "pm" : currentSlot();
+}
 function activeBookWordsById() {
   return isKobunBook() ? kobunWordsById : wordsById;
 }
@@ -1044,7 +1052,8 @@ function renderTargetHome() {
     : "ターゲット1900";
   const plan = ensureDay();
   const today = todayString();
-  const slot = currentSlot();
+  const anytime = isAnytimeVocabularyRange();
+  const slot = vocabularyStudySlot();
 
   let dateText = "今日: " + today;
   if (userData.dayOffset > 0) {
@@ -1054,11 +1063,33 @@ function renderTargetHome() {
     ? "国語 ＞ 古典 ＞ 単語帳 ＞ テスト範囲　／　" + dateText
     : dateText;
   toggleSlotButton.textContent = "時間帯: " + testSlotLabel();
+  advanceDayButton.parentElement.parentElement.hidden = anytime;
 
-  sessionOverview.textContent =
-    "今日の進み具合　" + sessionProgressText(plan, "am") + "　/　" + sessionProgressText(plan, "pm");
+  sessionOverview.textContent = anytime
+    ? "今日のテスト範囲の進み具合　" + sessionProgressText(plan, "pm")
+    : "今日の進み具合　" + sessionProgressText(plan, "am") + "　/　" + sessionProgressText(plan, "pm");
 
-  if (!slot) {
+  if (anytime) {
+    const session = ensureSession(slot);
+    const total = session.queue.length;
+    const done = session.index;
+    const setCount = Math.ceil(total / SET_SIZE);
+
+    slotBanner.textContent = "いつでも学習できます";
+    slotBanner.className = "slot-banner slot-pm";
+    todaySummary.textContent = done + " / " + total + " 問 完了";
+    todayDetail.textContent = total === 0
+      ? "今日学習する単語はありません。"
+      : "テスト範囲の単語を、復習待ちを優先して最大30問出題します（" + setCount + " セット）。";
+    todayProgressBar.style.width = total ? (done / total * 100) + "%" : "0%";
+    startQuizButton.textContent = total === 0
+      ? "出題なし"
+      : done >= total ? "今日の学習は完了！"
+      : done % SET_SIZE === 0
+        ? "セット" + (Math.floor(done / SET_SIZE) + 1) + "を始める"
+        : "セット" + (Math.floor(done / SET_SIZE) + 1) + "の続きから";
+    startQuizButton.disabled = total === 0 || done >= total;
+  } else if (!slot) {
     // 学習時間外
     slotBanner.textContent = "いまは学習時間外です";
     slotBanner.className = "slot-banner slot-closed";
@@ -1350,7 +1381,7 @@ function startQuiz() {
   if (activeSessionOverride) {
     session = activeSessionOverride;
   } else {
-    const slot = currentSlot();
+    const slot = vocabularyStudySlot();
     if (!slot) {
       alert("いまは学習時間外です。次の学習は " + nextSlotText() + " です。");
       showTargetHome();
@@ -1395,7 +1426,7 @@ function loadQuestion() {
   };
 
   quizProgressText.textContent =
-    (activeSessionOverride ? "苦手特訓　" : info.label + "(" + info.kind + ")　") +
+    (activeSessionOverride ? "苦手特訓　" : isAnytimeVocabularyRange() ? "テスト範囲　" : info.label + "(" + info.kind + ")　") +
     "セット " + (setIndex + 1) + " / " + Math.ceil(session.queue.length / SET_SIZE) +
     "　" + (posInSet + 1) + " / " + setLen + " 問";
   quizProgressBar.style.width = (posInSet / setLen * 100) + "%";
@@ -1620,7 +1651,7 @@ function goNext() {
 function showSetResult() {
   const session = getSession();
   const info = SLOTS[activeSlot];
-  const resultLabel = activeSessionOverride ? "苦手特訓" : info.label + "(" + info.kind + ")";
+  const resultLabel = activeSessionOverride ? "苦手特訓" : isAnytimeVocabularyRange() ? "テスト範囲" : info.label + "(" + info.kind + ")";
 
   const end = session.index;
   const start = Math.floor((end - 1) / SET_SIZE) * SET_SIZE;
@@ -1635,7 +1666,7 @@ function showSetResult() {
 
   setResultLabel.textContent = resultLabel + "　セット " + setNo + " / " + setCount;
   setResultTitle.textContent = allDone
-    ? (activeSessionOverride ? "苦手特訓完了！" : info.label + "の学習は完了！")
+    ? (activeSessionOverride ? "苦手特訓完了！" : isAnytimeVocabularyRange() ? "今日のテスト範囲の学習は完了！" : info.label + "の学習は完了！")
     : "セット完了";
   setNextButton.textContent = activeSessionOverride ? "苦手特訓を続ける" : "次のセットへ";
   setResultScore.textContent = okCount + " / " + entries.length + " 問 正解";
