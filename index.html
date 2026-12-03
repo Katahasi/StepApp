@@ -394,9 +394,6 @@
 
       <section class="subjects">
 
-        <button class="subject" data-vocabulary="重要古文単語315">
-          <span class="subject-icon">📜</span><span>重要古文単語315</span><small>古文単語・全315語</small>
-        </button>
         <button class="subject" data-vocabulary="ターゲット1900">
           <span class="subject-icon">📘</span>
           <span>ターゲット1900</span>
@@ -509,49 +506,6 @@
     </section>
 
 
-    <section id="kobun-screen" hidden>
-      <button id="kobun-back-button" class="back-button">← 単語帳に戻る</button>
-      <section class="welcome"><p id="kobun-date-label">単語帳</p><h2 id="kobun-title">重要古文単語315</h2></section>
-      <div class="panel">
-        <h3>今日の学習</h3><p id="kobun-slot-banner" class="slot-banner"></p>
-        <p id="kobun-today-summary" class="panel-main"></p>
-        <div class="progress"><div id="kobun-progress-bar" class="progress-bar"></div></div>
-        <p id="kobun-today-detail" class="note"></p><p id="kobun-session-overview" class="note"></p>
-        <button id="kobun-start-all" class="primary-button">学習を始める</button>
-        <p class="note">午前 6:00〜12:00 は復習、夕方 17:00〜24:00 は新しい単語。1セット5問、最大6セット（30問）です。</p>
-      </div>
-      <div class="panel"><h3>単語の状況</h3><div class="stats">
-        <div class="stat"><strong id="kobun-stat-learned">0</strong><small>学習済み</small></div>
-        <div class="stat"><strong id="kobun-stat-mastered">0</strong><small>定着</small></div>
-        <div class="stat"><strong id="kobun-stat-weak">0</strong><small>苦手</small></div>
-        <div class="stat"><strong id="kobun-stat-due">0</strong><small>復習待ち</small></div>
-      </div><p class="note">定着＝連続で4回正解。苦手＝苦手度4以上。</p>
-      <button id="kobun-open-list" class="secondary-button">単語ごとの状況を見る</button>
-      <button id="kobun-start-weak" class="secondary-button">苦手特訓を始める</button></div>
-      <div class="panel"><h3>テスト用</h3><p class="note">日付・時間帯を切り替えて復習スケジュールを確認できます。</p>
-        <div class="button-row"><button id="kobun-advance-day" class="secondary-button">日付を1日進める</button><button id="kobun-toggle-slot" class="secondary-button">時間帯を切り替える</button><button id="kobun-reset" class="secondary-button danger">記録をリセット</button></div>
-      </div>
-    </section>
-    <section id="kobun-quiz-screen" hidden>
-      <div class="quiz-top"><button id="kobun-quiz-back" class="back-button">← やめる</button><span id="kobun-quiz-progress" class="quiz-progress-text"></span></div>
-      <div class="progress"><div id="kobun-quiz-bar" class="progress-bar"></div></div>
-      <div class="quiz-card"><span id="kobun-question-label" class="badge badge-new">NEW</span><p class="quiz-label">次の古文単語の意味を選んでください</p>
-        <h2 id="kobun-prompt" class="kobun-prompt"></h2><div id="kobun-choice-area"><div id="kobun-choices" class="choices"></div></div>
-        <div id="kobun-feedback" hidden><h3 id="kobun-feedback-title" class="feedback-title"></h3><p id="kobun-feedback-answer" class="kobun-meaning"></p><p id="kobun-feedback-weak" class="note"></p><button id="kobun-next" class="primary-button">次へ</button></div>
-      </div>
-    </section>
-    <section id="kobun-list-screen" hidden>
-      <button id="kobun-list-back" class="back-button">← 重要古文単語315に戻る</button>
-      <section class="welcome"><p>重要古文単語315</p><h2>単語ごとの学習状況</h2></section>
-      <input id="kobun-search" class="kobun-search" type="search" placeholder="単語・意味を検索">
-      <div id="kobun-word-filters" class="chips">
-        <button class="chip" data-filter="all" data-label="すべて">すべて</button><button class="chip" data-filter="new" data-label="未学習">未学習</button>
-        <button class="chip" data-filter="learned" data-label="学習済み">学習済み</button><button class="chip" data-filter="learning" data-label="学習中">学習中</button>
-        <button class="chip" data-filter="mastered" data-label="定着">定着</button><button class="chip" data-filter="weak" data-label="苦手">苦手</button><button class="chip" data-filter="due" data-label="復習待ち">復習待ち</button>
-      </div>
-      <p id="kobun-list-count" class="note"></p><p class="note">Lv.＝連続正解の回数。苦手度が高い単語ほど優先して出題されます。「次」は次回復習日、○×は正解・不正解の回数です。</p>
-      <ul id="kobun-word-list" class="word-list"></ul>
-    </section>
     <!-- ⑦ クイズ画面 -->
     <section id="quiz-screen" hidden>
 
@@ -696,7 +650,6 @@
   <script src="LogicAndExpression-workbook.js"></script>
   <script src="Physics-prints.js"></script>
   <script src="Physics-figures.js"></script>
-  <script src="kobun315-words.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
 
