@@ -95,3 +95,29 @@ test("以前の古文単語IDと学習中のセッションIDを数値IDへ移�
   assert.match(app, /source\.plan\.mode === "all"/);
 });
 
+test("以前の学習記録と午前・夕方セッションを正しく復元する", () => {
+  const vm = require("node:vm");
+  const normalize = vm.runInNewContext("(" + functionBody("normalizeKobunData") + ")", {
+    KOBUN315_BOOK_WORDS: words.map((word) => ({ id: word.id })),
+    INTERVALS: [1, 4, 10, 21, 45, 90, 180],
+    MAX_WEAK: 10,
+    defaultKobunData: () => ({ version: "v1", words: {}, plan: null }),
+    formatDate: () => "2026-12-03"
+  });
+  const result = normalize({
+    words: { "kobun-001": { seen: 3, remembered: 2, weak: 1 } },
+    plan: {
+      date: "2026-12-03",
+      mode: "all",
+      sessions: {
+        am: { queue: ["kobun-001", "kobun-002"], index: 1, log: [{ id: "kobun-001", ok: true }] },
+        pm: null
+      }
+    }
+  }, 0);
+  assert.equal(result.words[1].correct, 2);
+  assert.equal(result.words[1].wrong, 1);
+  assert.deepEqual(Array.from(result.plan.sessions.am.queue), [1, 2]);
+  assert.equal(result.plan.sessions.am.log[0].id, 1);
+});
+
