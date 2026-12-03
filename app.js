@@ -1066,7 +1066,8 @@ function renderTargetHome() {
   advanceDayButton.parentElement.parentElement.hidden = anytime;
 
   sessionOverview.textContent = anytime
-    ? "今日のテスト範囲の進み具合　" + sessionProgressText(plan, "pm")
+    ? "今日のテスト範囲の進み具合　" +
+      (plan.sessions.pm ? plan.sessions.pm.index + " / " + plan.sessions.pm.queue.length + " 問" : "まだ始めていません")
     : "今日の進み具合　" + sessionProgressText(plan, "am") + "　/　" + sessionProgressText(plan, "pm");
 
   if (anytime) {
@@ -1080,7 +1081,7 @@ function renderTargetHome() {
     todaySummary.textContent = done + " / " + total + " 問 完了";
     todayDetail.textContent = total === 0
       ? "今日学習する単語はありません。"
-      : "テスト範囲の単語を、復習待ちを優先して最大30問出題します（" + setCount + " セット）。";
+      : "未学習の単語を中心に、復習待ちの数に応じて出題数を調整します（最大30問・" + setCount + " セット）。";
     todayProgressBar.style.width = total ? (done / total * 100) + "%" : "0%";
     startQuizButton.textContent = total === 0
       ? "出題なし"
