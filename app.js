@@ -1321,13 +1321,15 @@ function loadQuestion() {
 
   quizFeedback.hidden = true;
   quizMeaningLabel.textContent = isKobunBook() ? "古文単語" : "日本語の意味";
-  quizSentenceLabel.hidden = isKobunBook();
-  quizSentence.hidden = isKobunBook();
-  quizFeedbackSentence.hidden = isKobunBook();
-  quizFeedbackSentenceJa.hidden = isKobunBook();
+  // 古文には例文データがないが、Targetと同じ領域・高さを保つ。
+  quizSentenceLabel.hidden = false;
+  quizSentence.hidden = false;
+  quizFeedbackSentence.hidden = false;
+  quizFeedbackSentenceJa.hidden = false;
 
   if (isKobunBook()) {
     quizMeaning.textContent = word.word;
+    quizSentence.textContent = "例文データはありません。";
     quizInputArea.hidden = true;
     quizChoiceArea.hidden = true;
     showChoices("意味を選択してください。");
@@ -1493,7 +1495,10 @@ function showFeedback(isCorrect, fromChoice) {
   }
   quizFeedbackWord.textContent = wordText;
 
-  if (!isKobunBook()) {
+  if (isKobunBook()) {
+    quizFeedbackSentence.textContent = "例文データはありません。";
+    quizFeedbackSentenceJa.textContent = "—";
+  } else {
     renderSentence(quizFeedbackSentence, word.ex, word.word, true);
     quizFeedbackSentenceJa.textContent = word.exJa;
   }
