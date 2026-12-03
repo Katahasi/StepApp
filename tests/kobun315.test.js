@@ -99,6 +99,7 @@ test("以前の学習記録と午前・夕方セッションを正しく復元�
   const vm = require("node:vm");
   const normalize = vm.runInNewContext("(" + functionBody("normalizeKobunData") + ")", {
     KOBUN315_BOOK_WORDS: words.map((word) => ({ id: word.id })),
+    KOBUN315_VERSION: "quizlet-315-v1",
     INTERVALS: [1, 4, 10, 21, 45, 90, 180],
     MAX_WEAK: 10,
     defaultKobunData: () => ({ version: "v1", words: {}, plan: null }),
