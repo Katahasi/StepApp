@@ -125,6 +125,7 @@ const userMessage = document.getElementById("user-message");
 // ターゲット1900ホーム
 const targetBackButton = document.getElementById("target-back-button");
 const targetDateLabel = document.getElementById("target-date-label");
+const targetBookTitle = document.getElementById("target-book-title");
 const slotBanner = document.getElementById("slot-banner");
 const todaySummary = document.getElementById("today-summary");
 const todayProgressBar = document.getElementById("today-progress-bar");
@@ -152,6 +153,8 @@ const quizProgressText = document.getElementById("quiz-progress-text");
 const quizProgressBar = document.getElementById("quiz-progress-bar");
 const quizBadge = document.getElementById("quiz-badge");
 const quizMeaning = document.getElementById("quiz-meaning");
+const quizMeaningLabel = document.getElementById("quiz-meaning-label");
+const quizSentenceLabel = document.getElementById("quiz-sentence-label");
 const quizSentence = document.getElementById("quiz-sentence");
 const quizInputArea = document.getElementById("quiz-input-area");
 const quizInput = document.getElementById("quiz-input");
@@ -240,6 +243,34 @@ let userData = null;
 let current = null;      // 出題中の問題の状態
 let activeSlot = null;   // 出題中の時間帯("am" / "pm")
 let wordFilter = "all";  // 単語一覧の絞り込み
+let activeVocabularyBook = "target1900";
+
+// 古文単語をTarget 1900と同じデータ形式へ変換し、同じ学習エンジンを使用する。
+const KOBUN315_BOOK_WORDS = KOBUN315_WORDS.map((source, index) => ({
+  id: index + 1,
+  sourceId: source.id,
+  word: source.word,
+  ja: source.meaning,
+  pos: "古文",
+  ex: "",
+  exJa: "",
+  ref: ""
+}));
+const kobunWordsById = {};
+KOBUN315_BOOK_WORDS.forEach((w) => { kobunWordsById[w.id] = w; });
+
+function isKobunBook() {
+  return activeVocabularyBook === "kobun315";
+}
+function activeBookData() {
+  return isKobunBook() ? userData.kobun315 : userData.target1900;
+}
+function activeBookWords() {
+  return isKobunBook() ? KOBUN315_BOOK_WORDS : TARGET1900_WORDS;
+}
+function activeBookWordsById() {
+  return isKobunBook() ? kobunWordsById : wordsById;
+}
 
 // 単語をidで引けるようにする
 const wordsById = {};
@@ -354,11 +385,74 @@ function defaultTargetData() {
   return { version: TARGET1900_VERSION, words: {}, plan: null };
 }
 
+function defaultKobunData() {
+  return { version: KOBUN315_VERSION, words: {}, plan: null };
+}
+
+// 以前の古文単語版で保存された記録もTarget 1900と同じ形式へ移行する。
+function normalizeKobunData(source, dayOffset) {
+  if (!source || typeof source !== "object") return defaultKobunData();
+
+  const todayDate = new Date();
+  todayDate.setDate(todayDate.getDate() + (dayOffset || 0));
+  const today = formatDate(todayDate);
+  const words = {};
+
+  Object.entries(source.words || {}).forEach(([oldId, old]) => {
+    const match = String(oldId).match(/^kobun-(\d{3})$/);
+    const id = match ? Number(match[1]) : Number(oldId);
+    if (!Number.isInteger(id) || id < 1 || id > KOBUN315_BOOK_WORDS.length || !old || typeof old !== "object") return;
+
+    const remembered = Number(old.remembered || old.correct || 0);
+    const seen = Number(old.seen || 0);
+    const level = old.level === undefined
+      ? Math.min(remembered, INTERVALS.length)
+      : Math.max(0, Math.min(INTERVALS.length, Number(old.level) || 0));
+
+    words[id] = {
+      level,
+      weak: Math.max(0, Math.min(MAX_WEAK, Number(old.weak) || 0)),
+      correct: Number(old.correct === undefined ? remembered : old.correct) || 0,
+      wrong: Number(old.wrong === undefined ? Math.max(0, seen - remembered) : old.wrong) || 0,
+      due: typeof old.due === "string" ? old.due : today,
+      last: typeof old.last === "string" ? old.last.slice(0, 10) : today
+    };
+  });
+
+  let plan = null;
+  if (source.plan && source.plan.sessions && (!source.plan.mode || source.plan.mode === "all")) {
+    const sessions = {};
+    ["am", "pm"].forEach((slot) => {
+      const oldSession = source.plan.sessions[slot];
+      if (!oldSession) {
+        sessions[slot] = null;
+        return;
+      }
+      const convertId = (value) => {
+        const match = String(value).match(/^kobun-(\d{3})$/);
+        const id = match ? Number(match[1]) : Number(value);
+        return Number.isInteger(id) && id >= 1 && id <= KOBUN315_BOOK_WORDS.length ? id : null;
+      };
+      sessions[slot] = {
+        ...oldSession,
+        queue: (oldSession.queue || []).map(convertId).filter((id) => id !== null),
+        log: (oldSession.log || []).map((entry) => {
+          const id = convertId(entry.id);
+          return id === null ? null : { ...entry, id };
+        }).filter(Boolean)
+      };
+    });
+    plan = { date: source.plan.date, sessions };
+  }
+  return { version: KOBUN315_VERSION, words, plan };
+}
+
 function defaultUserData() {
   return {
     dayOffset: 0,
     testSlot: null, // テスト用: null(自動) / "am" / "pm"
     target1900: defaultTargetData(),
+    kobun315: defaultKobunData(),
     workbook: {}    // ワークブックの記録(ワークブックごと)
   };
 }
@@ -368,12 +462,13 @@ function loadUserData(name) {
   if (!data) return defaultUserData();
 
   const t = data.target1900 || {};
+  const kobun315 = normalizeKobunData(data.kobun315, data.dayOffset || 0);
 
-  // 単語データが差し替わっているときは、単語の記録だけ引き継がない
-  // (別の単語に学習記録が結びついてしまうのを防ぐため)
+  // Target 1900の単語データが変わっても、独立した古文単語の記録は保持する。
   if (t.version !== TARGET1900_VERSION) {
     const fresh = defaultUserData();
     fresh.workbook = data.workbook || {};
+    fresh.kobun315 = kobun315;
     return fresh;
   }
 
@@ -385,6 +480,7 @@ function loadUserData(name) {
       words: t.words || {},
       plan: t.plan || null
     },
+    kobun315,
     workbook: data.workbook || {}
   };
 }
@@ -734,7 +830,7 @@ function deleteUser(name) {
 // 結果を単語の記録に反映する
 // success: 最初の回答で正解できたか
 function applyResult(id, success) {
-  const t = userData.target1900;
+  const t = activeBookData();
   const today = todayString();
 
   const s = t.words[id] || {
@@ -777,7 +873,7 @@ function applyResult(id, success) {
 
 // 4択でも間違えたときに、苦手度をさらに上げる(新しい苦手度を返す)
 function bumpWeak(id, amount) {
-  const s = userData.target1900.words[id];
+  const s = activeBookData().words[id];
   s.weak = Math.min(MAX_WEAK, s.weak + amount);
   saveUserData();
   return s.weak;
@@ -799,9 +895,9 @@ function newTargetFor(backlog) {
 
 // 時間帯ごとの出題リストを作る
 function buildSession(slot) {
-  const t = userData.target1900;
+  const t = activeBookData();
   const today = todayString();
-  const allIds = TARGET1900_WORDS.map((w) => w.id);
+  const allIds = activeBookWords().map((w) => w.id);
 
   // 復習が必要な単語(苦手度が高い順。同じ苦手度ならランダム)
   const dueIds = shuffle(allIds.filter((id) => t.words[id] && t.words[id].due <= today));
@@ -841,7 +937,7 @@ function buildSession(slot) {
 
 // 今日の計画(日付が変わったら作り直す)
 function ensureDay() {
-  const t = userData.target1900;
+  const t = activeBookData();
   const today = todayString();
 
   if (!t.plan || t.plan.date !== today || !t.plan.sessions) {
@@ -863,7 +959,7 @@ function ensureSession(slot) {
 
 // 出題中の時間帯のリスト
 function getSession() {
-  return userData.target1900.plan.sessions[activeSlot];
+  return activeBookData().plan.sessions[activeSlot];
 }
 
 // ============================================================
@@ -902,7 +998,9 @@ function sessionProgressText(plan, slot) {
 }
 
 function renderTargetHome() {
-  const t = userData.target1900;
+  const t = activeBookData();
+  const bookWords = activeBookWords();
+  targetBookTitle.textContent = isKobunBook() ? "重要古文単語315" : "ターゲット1900";
   const plan = ensureDay();
   const today = todayString();
   const slot = currentSlot();
@@ -990,7 +1088,7 @@ function renderTargetHome() {
 
   // 単語の状況
   const ids = Object.keys(t.words);
-  statLearned.textContent = ids.length + " / " + TARGET1900_WORDS.length;
+  statLearned.textContent = ids.length + " / " + bookWords.length;
   statMastered.textContent = ids.filter((id) => t.words[id].level >= MASTERED_LEVEL).length;
   statWeak.textContent = ids.filter((id) => t.words[id].weak >= WEAK_THRESHOLD).length;
   statDue.textContent = ids.filter((id) => t.words[id].due <= today).length;
@@ -1002,7 +1100,7 @@ function renderTargetHome() {
 
 // 単語ひとつぶんの状況
 function statusOf(id, today) {
-  const s = userData.target1900.words[id];
+  const s = activeBookData().words[id];
 
   if (!s) {
     return {
@@ -1046,6 +1144,7 @@ function createTag(text, className) {
 
 function showWordStatus(filter) {
   wordFilter = filter || "all";
+  wordsBackButton.textContent = isKobunBook() ? "← 重要古文単語315に戻る" : "← ターゲット1900に戻る";
 
   hideAllScreens();
   wordsScreen.hidden = false;
@@ -1056,7 +1155,7 @@ function showWordStatus(filter) {
 function renderWordList() {
   const today = todayString();
 
-  const rows = TARGET1900_WORDS.map((w) => ({ word: w, st: statusOf(w.id, today) }));
+  const rows = activeBookWords().map((w) => ({ word: w, st: statusOf(w.id, today) }));
 
   // 絞り込みボタンに、該当する単語数を表示する
   wordFilterBar.querySelectorAll(".chip").forEach((chip) => {
@@ -1189,10 +1288,10 @@ function startQuiz() {
 }
 
 function loadQuestion() {
-  const t = userData.target1900;
+  const t = activeBookData();
   const session = getSession();
   const id = session.queue[session.index];
-  const word = wordsById[id];
+  const word = activeBookWordsById()[id];
   const info = SLOTS[activeSlot];
 
   const setIndex = Math.floor(session.index / SET_SIZE);
@@ -1203,7 +1302,7 @@ function loadQuestion() {
   current = {
     word: word,
     isNew: !t.words[id],
-    phase: "input", // input → choice → result
+    phase: isKobunBook() ? "choice" : "input", // input → choice → result
     firstTryOk: null,
     choiceWrong: false,
     weakBefore: 0,
@@ -1220,21 +1319,35 @@ function loadQuestion() {
   quizBadge.textContent = current.isNew ? "NEW" : "復習";
   quizBadge.className = "badge " + (current.isNew ? "badge-new" : "badge-review");
 
-  // 意味の欄に単語そのものが含まれているときは伏字にする
-  quizMeaning.textContent = "【" + word.pos + "】" + maskMeaning(word);
-
-  // 頭文字だけを見せる
-  const initial = word.word.charAt(0);
-  renderSentence(quizSentence, word.ex, initial + " ＿＿＿＿", false);
-
-  quizInput.value = "";
-  quizInput.placeholder = "「" + initial + "」で始まる英単語";
-
-  quizInputArea.hidden = false;
-  quizChoiceArea.hidden = true;
   quizFeedback.hidden = true;
+  quizMeaningLabel.textContent = isKobunBook() ? "古文単語" : "日本語の意味";
+  // 古文には例文データがないが、Targetと同じ領域・高さを保つ。
+  quizSentenceLabel.hidden = false;
+  quizSentence.hidden = false;
+  quizFeedbackSentence.hidden = false;
+  quizFeedbackSentenceJa.hidden = false;
 
-  quizInput.focus();
+  if (isKobunBook()) {
+    quizMeaning.textContent = word.word;
+    quizSentence.textContent = "例文データはありません。";
+    quizInputArea.hidden = true;
+    quizChoiceArea.hidden = true;
+    showChoices("意味を選択してください。");
+  } else {
+    // 意味の欄に単語そのものが含まれているときは伏字にする
+    quizMeaning.textContent = "【" + word.pos + "】" + maskMeaning(word);
+
+    // 頭文字だけを見せる
+    const initial = word.word.charAt(0);
+    renderSentence(quizSentence, word.ex, initial + " ＿＿＿＿", false);
+
+    quizInput.value = "";
+    quizInput.placeholder = "「" + initial + "」で始まる英単語";
+
+    quizInputArea.hidden = false;
+    quizChoiceArea.hidden = true;
+    quizInput.focus();
+  }
 }
 
 // 結果を記録して、次の問題へ進める準備をする
@@ -1281,6 +1394,15 @@ function giveUp() {
 // 4択の選択肢を作る(正解の単語と同じ頭文字の単語から選ぶ)
 // 同じ頭文字の単語が3つに満たないときは、ほかの頭文字の単語で補う
 function buildChoices(word) {
+  if (isKobunBook()) {
+    const correct = word.ja;
+    const uniqueMeanings = Array.from(new Set(
+      KOBUN315_BOOK_WORDS.map((w) => w.ja.trim()).filter((meaning) => meaning && meaning !== correct)
+    ));
+    const distractors = shuffle(uniqueMeanings).slice(0, 3);
+    return shuffle([correct].concat(distractors));
+  }
+
   const correct = word.word;
   const initial = correct.charAt(0).toLowerCase();
 
@@ -1320,7 +1442,7 @@ function pickChoice(pickedWord) {
   if (!current || current.phase !== "choice") return;
   current.phase = "result";
 
-  const correctWord = current.word.word;
+  const correctWord = isKobunBook() ? current.word.ja : current.word.word;
   const isCorrect = pickedWord === correctWord;
 
   quizChoices.querySelectorAll(".choice-button").forEach((button) => {
@@ -1332,7 +1454,15 @@ function pickChoice(pickedWord) {
     }
   });
 
-  // 4択でも間違えたら、苦手度をさらに上げる
+  if (isKobunBook()) {
+    // 古文は4択が最初の回答。Targetと同じ復習記録関数を一度だけ呼び出す。
+    recordResult(isCorrect);
+    current.phase = "result";
+    showFeedback(isCorrect, true);
+    return;
+  }
+
+  // Target 1900は入力回答の後の4択でも間違えた場合、苦手度をさらに上げる。
   if (!isCorrect) {
     current.choiceWrong = true;
     current.weakAfter = bumpWeak(current.word.id, WEAK_UP_CHOICE_WRONG);
@@ -1346,6 +1476,8 @@ function showFeedback(isCorrect, fromChoice) {
 
   quizInputArea.hidden = true;
   quizFeedback.hidden = false;
+  quizFeedbackSentence.hidden = false;
+  quizFeedbackSentenceJa.hidden = false;
 
   if (!fromChoice) {
     quizFeedbackTitle.textContent = "⭕ 正解！";
@@ -1363,8 +1495,13 @@ function showFeedback(isCorrect, fromChoice) {
   }
   quizFeedbackWord.textContent = wordText;
 
-  renderSentence(quizFeedbackSentence, word.ex, word.word, true);
-  quizFeedbackSentenceJa.textContent = word.exJa;
+  if (isKobunBook()) {
+    quizFeedbackSentence.textContent = "例文データはありません。";
+    quizFeedbackSentenceJa.textContent = "—";
+  } else {
+    renderSentence(quizFeedbackSentence, word.ex, word.word, true);
+    quizFeedbackSentenceJa.textContent = word.exJa;
+  }
 
   const next = current.days === 1 ? "明日" : current.days + "日後";
   let weakText = "苦手度 " + current.weakBefore + " → " + current.weakAfter + "　次に出る日: " + next;
@@ -1417,7 +1554,7 @@ function showSetResult() {
 
   setResultList.innerHTML = "";
   entries.forEach((entry) => {
-    const word = wordsById[entry.id];
+    const word = activeBookWordsById()[entry.id];
     const li = document.createElement("li");
 
     const mark = document.createElement("span");
@@ -2358,11 +2495,8 @@ vocabularyBackButton.addEventListener("click", showSubjects);
 // 単語帳を選択
 document.querySelectorAll("[data-vocabulary]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (button.dataset.vocabulary === "ターゲット1900") {
-      showTargetHome();
-    } else {
-      alert(button.dataset.vocabulary + "を選択しました！");
-    }
+    activeVocabularyBook = button.dataset.vocabulary === "重要古文単語315" ? "kobun315" : "target1900";
+    showTargetHome();
   });
 });
 
@@ -2416,10 +2550,13 @@ toggleSlotButton.addEventListener("click", () => {
 });
 
 resetTargetButton.addEventListener("click", () => {
-  const ok = confirm("ターゲット1900の学習記録をリセットします。よろしいですか？");
+  const bookName = isKobunBook() ? "重要古文単語315" : "ターゲット1900";
+  const ok = confirm(bookName + "の学習記録をリセットします。よろしいですか？");
   if (!ok) return;
 
-  userData.target1900 = defaultTargetData();
+  if (isKobunBook()) userData.kobun315 = defaultKobunData();
+  else userData.target1900 = defaultTargetData();
+
   userData.dayOffset = 0;
   userData.testSlot = null;
   saveUserData();

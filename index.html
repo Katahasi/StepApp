@@ -400,6 +400,12 @@
           <small>英単語</small>
         </button>
 
+        <button class="subject" data-vocabulary="重要古文単語315">
+          <span class="subject-icon">📜</span>
+          <span>重要古文単語315</span>
+          <small>古文単語</small>
+        </button>
+
       </section>
 
     </section>
@@ -414,7 +420,7 @@
 
       <section class="welcome">
         <p id="target-date-label">英語 ＞ 単語帳</p>
-        <h2>ターゲット1900</h2>
+        <h2 id="target-book-title">ターゲット1900</h2>
       </section>
 
       <div class="panel">
@@ -520,9 +526,9 @@
 
       <div class="quiz-card">
         <span id="quiz-badge" class="badge badge-new">NEW</span>
-        <p class="quiz-label">日本語の意味</p>
+        <p id="quiz-meaning-label" class="quiz-label">日本語の意味</p>
         <p id="quiz-meaning" class="quiz-meaning"></p>
-        <p class="quiz-label">例文</p>
+        <p id="quiz-sentence-label" class="quiz-label">例文</p>
         <p id="quiz-sentence" class="quiz-sentence"></p>
       </div>
 
@@ -646,6 +652,7 @@
        5. admin.js                      管理者機能（app.js のあとに読み込む）
        ============================================================ -->
   <script src="words/target1900-words.js"></script>
+  <script src="kobun315-words.js"></script>
   <script src="words-pool.js"></script>
   <script src="LogicAndExpression-workbook.js"></script>
   <script src="Physics-prints.js"></script>
