@@ -1019,15 +1019,3 @@ footer {
   width:min(94vw,960px); max-height:78vh; flex:0 1 auto;
   border-radius:14px; cursor:zoom-out;
 }
-
-/* 古文単語315 */
-.kobun-card{text-align:center;padding:28px 18px}.kobun-prompt{font-size:clamp(28px,6vw,40px);line-height:1.5;margin:24px 0}.kobun-meaning{font-size:19px;line-height:1.9;white-space:pre-wrap;margin:18px 0 24px}.kobun-search{width:100%;box-sizing:border-box;padding:13px 14px;margin:8px 0 12px;border:1px solid #d9dce8;border-radius:12px;font-size:16px}.kobun-card button{margin-top:10px}#kobun-answer-actions{display:grid;gap:10px}
-
-
-/* 古文単語315：ターゲット1900と同じ4択・一覧UI */
-#kobun-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:16px; }
-#kobun-choices .choice-button { min-height:76px; white-space:normal; line-height:1.55; }
-#kobun-feedback { margin-top:20px; padding-top:18px; border-top:1px solid #e9eaf0; }
-#kobun-feedback .primary-button { width:100%; }
-#kobun-screen .stats .stat { cursor:default; }
-@media (max-width:480px) { #kobun-choices { grid-template-columns:1fr; } }
