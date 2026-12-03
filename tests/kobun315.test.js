@@ -70,3 +70,25 @@ test("意味の4択候補は315語の中から重複を除いて作れる", () =
   const meanings = new Set(words.map((w) => w.meaning.trim()).filter(Boolean));
   assert.ok(meanings.size >= 4);
 });
+
+test("古文の4択生成関数は正解1つと異なる意味3つを返す", () => {
+  const vm = require("node:vm");
+  const buildChoices = vm.runInNewContext("(" + functionBody("buildChoices") + ")", {
+    isKobunBook: () => true,
+    KOBUN315_BOOK_WORDS: words.map((w) => ({ ja: w.meaning })),
+    shuffle: (items) => items.slice()
+  });
+  const correct = words[0].meaning;
+  const choices = buildChoices({ ja: correct });
+  assert.equal(choices.length, 4);
+  assert.equal(new Set(choices).size, 4);
+  assert.equal(choices.filter((choice) => choice === correct).length, 1);
+});
+
+test("以前の古文単語IDと学習中のセッションIDを数値IDへ移行する", () => {
+  assert.ok(app.includes('String(oldId).match(/^kobun-(\\d{3})$/)'));
+  assert.ok(app.includes('String(value).match(/^kobun-(\\d{3})$/)'));
+  assert.match(app, /queue: \(oldSession\.queue \|\| \[\]\)\.map\(convertId\)/);
+  assert.match(app, /source\.plan\.mode === "all"/);
+});
+
