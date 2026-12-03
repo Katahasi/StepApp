@@ -61,7 +61,10 @@ test("古文側は最初から4択で意味を選ぶ", () => {
   const pick = functionBody("pickChoice");
   assert.match(load, /showChoices\("意味を選択してください。"\)/);
   assert.match(load, /quizInputArea\.hidden = true/);
+  assert.match(load, /quizSentenceLabel\.hidden = false/);
+  assert.match(load, /quizSentence\.textContent = "例文データはありません。"/);
   assert.match(pick, /current\.word\.ja/);
+  assert.match(functionBody("showFeedback"), /quizFeedbackSentence\.hidden = false/);
   assert.match(pick, /recordResult\(isCorrect\)/);
   assert.match(app, /KOBUN315_BOOK_WORDS\.map\(\(w\) => w\.ja\.trim\(\)\)/);
 });
