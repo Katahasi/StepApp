@@ -161,26 +161,28 @@ test("全315語とテスト範囲の出題計画は別々に保持する", () =>
   assert.match(functionBody("ensureDay"), /const key = activePlanKey\(\)/);
 });
 
-test("苦手特訓は現在の学習範囲内で苦手度4以上の単語だけを出題する", () => {
+test("苦手特訓は現在の学習範囲内で苦手度4以上の単語だけを苦手度順に出題する", () => {
   const vm = require("node:vm");
   let started = false;
-  let savedSession;
-  const training = vm.runInNewContext("(" + functionBody("startWeakTraining") + ")", {
+  const sandbox = {
     activeBookData: () => ({ words: {
-      41: { weak: 7 }, 42: { weak: 2 }, 290: { weak: 5 }
+      41: { weak: 7 }, 42: { weak: 2 }, 290: { weak: 5 }, 315: { weak: 9 }
     }}),
+    // 今回はテスト範囲に含まれる3語だけを返す。315番は候補から除外する。
     activeBookWords: () => [{ id: 41 }, { id: 42 }, { id: 290 }],
     WEAK_THRESHOLD: 4,
     DAILY_MAX: 30,
     currentSlot: () => null,
     startQuiz: () => { started = true; },
-    get activeSlot() { return savedSession ? "am" : null; },
-    set activeSlot(value) { savedSession = value; },
-    set activeSessionOverride(value) { this.session = value; },
-    get activeSessionOverride() { return this.session; }
-  });
+    activeSlot: null,
+    activeSessionOverride: null
+  };
+  const training = vm.runInNewContext("(" + functionBody("startWeakTraining") + ")", sandbox);
   training();
   assert.equal(started, true);
+  assert.deepEqual(Array.from(sandbox.activeSessionOverride.queue), [41, 290]);
+  assert.equal(sandbox.activeSessionOverride.slot, "weak");
+  assert.equal(sandbox.activeSessionOverride.queue.length, 2);
 });
 
 test("苦手特訓ボタンが画面にあり、通常のクイズと同じ記録・回答処理を使う", () => {
