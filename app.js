@@ -140,6 +140,7 @@ const openWordsButton = document.getElementById("open-words-button");
 const advanceDayButton = document.getElementById("advance-day-button");
 const toggleSlotButton = document.getElementById("toggle-slot-button");
 const resetTargetButton = document.getElementById("reset-target-button");
+const startWeakTrainingButton = document.getElementById("start-weak-training-button");
 
 // 単語の状況(一覧)
 const wordsBackButton = document.getElementById("words-back-button");
@@ -244,6 +245,9 @@ let current = null;      // 出題中の問題の状態
 let activeSlot = null;   // 出題中の時間帯("am" / "pm")
 let wordFilter = "all";  // 単語一覧の絞り込み
 let activeVocabularyBook = "target1900";
+let activeVocabularyRange = "all"; // "all" / "test"
+let targetReturnTo = showVocabulary;
+let activeSessionOverride = null; // 苦手特訓用の一時セッション
 
 // 古文単語をTarget 1900と同じデータ形式へ変換し、同じ学習エンジンを使用する。
 const KOBUN315_BOOK_WORDS = KOBUN315_WORDS.map((source, index) => ({
@@ -266,7 +270,14 @@ function activeBookData() {
   return isKobunBook() ? userData.kobun315 : userData.target1900;
 }
 function activeBookWords() {
-  return isKobunBook() ? KOBUN315_BOOK_WORDS : TARGET1900_WORDS;
+  if (!isKobunBook()) return TARGET1900_WORDS;
+  if (activeVocabularyRange !== "test") return KOBUN315_BOOK_WORDS;
+  return KOBUN315_BOOK_WORDS.filter((w) =>
+    (w.id >= 41 && w.id <= 80) || (w.id >= 290 && w.id <= 315)
+  );
+}
+function activePlanKey() {
+  return isKobunBook() && activeVocabularyRange === "test" ? "testPlan" : "plan";
 }
 function activeBookWordsById() {
   return isKobunBook() ? kobunWordsById : wordsById;
@@ -320,6 +331,21 @@ const learningMenus = {
         { title: "Vision Quest WORKBOOK", icon: "📕", workbook: "vision-quest" },
         { title: "View Point Basic", icon: "📗" },
         { title: "期末対策プリント", icon: "🗒️" }
+      ]
+    }
+  ],
+  "古典": [
+    {
+      title: "単語帳",
+      sub: "Vocabulary",
+      icon: "📖",
+      children: [
+        {
+          title: "テスト範囲",
+          sub: "重要古文単語315（41〜80番・290〜315番）",
+          icon: "📜",
+          vocabulary: "kobun315-test"
+        }
       ]
     }
   ],
@@ -386,7 +412,7 @@ function defaultTargetData() {
 }
 
 function defaultKobunData() {
-  return { version: KOBUN315_VERSION, words: {}, plan: null };
+  return { version: KOBUN315_VERSION, words: {}, plan: null, testPlan: null };
 }
 
 // 以前の古文単語版で保存された記録もTarget 1900と同じ形式へ移行する。
@@ -444,7 +470,8 @@ function normalizeKobunData(source, dayOffset) {
     });
     plan = { date: source.plan.date, sessions };
   }
-  return { version: KOBUN315_VERSION, words, plan };
+  const testPlan = source.testPlan && source.testPlan.sessions ? source.testPlan : null;
+  return { version: KOBUN315_VERSION, words, plan, testPlan };
 }
 
 function defaultUserData() {
@@ -628,7 +655,8 @@ function showCourses(subject) {
     const card = createMenuCard(course, subject, "📘", () => {
       selectedCourse = course;
 
-      if (subject === "英語" || (subject === "理科" && course === "物理")) {
+      if (subject === "英語" || (subject === "理科" && course === "物理") ||
+          (subject === "国語" && course === "古典")) {
         showLearningMenu();
       } else {
         alert(subject + "・" + course + "を選択しました！");
@@ -679,7 +707,12 @@ function showList(parent) {
 
   parent.children.forEach((child) => {
     const card = createMenuCard(child.title, child.sub, child.icon, () => {
-      if (child.workbook || child.physicsWorkbook) {
+      if (child.vocabulary === "kobun315-test") {
+        activeVocabularyBook = "kobun315";
+        activeVocabularyRange = "test";
+        targetReturnTo = () => showList(parent);
+        showTargetHome();
+      } else if (child.workbook || child.physicsWorkbook) {
         // ワークブック（英語の並べ替え / 物理の数式入力）
         showWorkbook(
           child.workbook || child.physicsWorkbook,
@@ -938,13 +971,14 @@ function buildSession(slot) {
 // 今日の計画(日付が変わったら作り直す)
 function ensureDay() {
   const t = activeBookData();
+  const key = activePlanKey();
   const today = todayString();
 
-  if (!t.plan || t.plan.date !== today || !t.plan.sessions) {
-    t.plan = { date: today, sessions: { am: null, pm: null } };
+  if (!t[key] || t[key].date !== today || !t[key].sessions) {
+    t[key] = { date: today, sessions: { am: null, pm: null } };
     saveUserData();
   }
-  return t.plan;
+  return t[key];
 }
 
 // 時間帯の出題リスト(まだなければ、その時点の状況で作る)
@@ -959,7 +993,8 @@ function ensureSession(slot) {
 
 // 出題中の時間帯のリスト
 function getSession() {
-  return activeBookData().plan.sessions[activeSlot];
+  if (activeSessionOverride) return activeSessionOverride;
+  return ensureDay().sessions[activeSlot];
 }
 
 // ============================================================
@@ -978,6 +1013,10 @@ function maskMeaning(word) {
 // ============================================================
 
 function showTargetHome() {
+  activeSessionOverride = null;
+  targetBackButton.textContent = activeVocabularyRange === "test"
+    ? "← テスト範囲に戻る"
+    : "← 単語帳に戻る";
   hideAllScreens();
   targetScreen.hidden = false;
   renderTargetHome();
@@ -1000,7 +1039,9 @@ function sessionProgressText(plan, slot) {
 function renderTargetHome() {
   const t = activeBookData();
   const bookWords = activeBookWords();
-  targetBookTitle.textContent = isKobunBook() ? "重要古文単語315" : "ターゲット1900";
+  targetBookTitle.textContent = isKobunBook()
+    ? (activeVocabularyRange === "test" ? "重要古文単語315（テスト範囲）" : "重要古文単語315")
+    : "ターゲット1900";
   const plan = ensureDay();
   const today = todayString();
   const slot = currentSlot();
@@ -1009,7 +1050,9 @@ function renderTargetHome() {
   if (userData.dayOffset > 0) {
     dateText += "(テスト: +" + userData.dayOffset + "日)";
   }
-  targetDateLabel.textContent = dateText;
+  targetDateLabel.textContent = activeVocabularyRange === "test"
+    ? "国語 ＞ 古典 ＞ 単語帳 ＞ テスト範囲　／　" + dateText
+    : dateText;
   toggleSlotButton.textContent = "時間帯: " + testSlotLabel();
 
   sessionOverview.textContent =
@@ -1086,12 +1129,21 @@ function renderTargetHome() {
     }
   }
 
-  // 単語の状況
-  const ids = Object.keys(t.words);
+  // 単語の状況（テスト範囲では、その範囲に含まれる単語だけを集計）
+  const activeIds = new Set(bookWords.map((w) => String(w.id)));
+  const ids = Object.keys(t.words).filter((id) => activeIds.has(String(id)));
+  const weakIds = bookWords
+    .filter((w) => t.words[w.id] && t.words[w.id].weak >= WEAK_THRESHOLD)
+    .sort((a, b) => t.words[b.id].weak - t.words[a.id].weak)
+    .map((w) => w.id);
   statLearned.textContent = ids.length + " / " + bookWords.length;
   statMastered.textContent = ids.filter((id) => t.words[id].level >= MASTERED_LEVEL).length;
-  statWeak.textContent = ids.filter((id) => t.words[id].weak >= WEAK_THRESHOLD).length;
+  statWeak.textContent = weakIds.length;
   statDue.textContent = ids.filter((id) => t.words[id].due <= today).length;
+  startWeakTrainingButton.disabled = weakIds.length === 0;
+  startWeakTrainingButton.textContent = weakIds.length
+    ? "苦手特訓を始める（" + weakIds.length + "語）"
+    : "苦手特訓（対象の単語はありません）";
 }
 
 // ============================================================
@@ -1144,7 +1196,9 @@ function createTag(text, className) {
 
 function showWordStatus(filter) {
   wordFilter = filter || "all";
-  wordsBackButton.textContent = isKobunBook() ? "← 重要古文単語315に戻る" : "← ターゲット1900に戻る";
+  wordsBackButton.textContent = isKobunBook()
+    ? (activeVocabularyRange === "test" ? "← テスト範囲に戻る" : "← 重要古文単語315に戻る")
+    : "← ターゲット1900に戻る";
 
   hideAllScreens();
   wordsScreen.hidden = false;
@@ -1265,18 +1319,48 @@ function renderSentence(container, ex, replacement, isAnswer) {
   container.appendChild(document.createTextNode(parts.slice(1).join("___")));
 }
 
-function startQuiz() {
-  const slot = currentSlot();
+function startWeakTraining() {
+  const t = activeBookData();
+  const queue = activeBookWords()
+    .filter((word) => t.words[word.id] && t.words[word.id].weak >= WEAK_THRESHOLD)
+    .sort((a, b) => t.words[b.id].weak - t.words[a.id].weak || a.id - b.id)
+    .slice(0, DAILY_MAX)
+    .map((word) => word.id);
 
-  if (!slot) {
-    alert("いまは学習時間外です。次の学習は " + nextSlotText() + " です。");
-    showTargetHome();
+  if (queue.length === 0) {
+    alert("苦手特訓の対象となる単語はありません。");
     return;
   }
 
-  activeSlot = slot;
-  const session = ensureSession(slot);
-  if (session.index >= session.queue.length) {
+  activeSlot = currentSlot() || "am";
+  activeSessionOverride = {
+    slot: "weak",
+    queue,
+    index: 0,
+    log: [],
+    reviewCount: queue.length,
+    newCount: 0,
+    backlog: queue.length
+  };
+  startQuiz();
+}
+
+function startQuiz() {
+  let session;
+  if (activeSessionOverride) {
+    session = activeSessionOverride;
+  } else {
+    const slot = currentSlot();
+    if (!slot) {
+      alert("いまは学習時間外です。次の学習は " + nextSlotText() + " です。");
+      showTargetHome();
+      return;
+    }
+    activeSlot = slot;
+    session = ensureSession(slot);
+  }
+
+  if (!session || session.index >= session.queue.length) {
     showTargetHome();
     return;
   }
@@ -1311,7 +1395,7 @@ function loadQuestion() {
   };
 
   quizProgressText.textContent =
-    info.label + "(" + info.kind + ")　" +
+    (activeSessionOverride ? "苦手特訓　" : info.label + "(" + info.kind + ")　") +
     "セット " + (setIndex + 1) + " / " + Math.ceil(session.queue.length / SET_SIZE) +
     "　" + (posInSet + 1) + " / " + setLen + " 問";
   quizProgressBar.style.width = (posInSet / setLen * 100) + "%";
@@ -1536,6 +1620,7 @@ function goNext() {
 function showSetResult() {
   const session = getSession();
   const info = SLOTS[activeSlot];
+  const resultLabel = activeSessionOverride ? "苦手特訓" : info.label + "(" + info.kind + ")";
 
   const end = session.index;
   const start = Math.floor((end - 1) / SET_SIZE) * SET_SIZE;
@@ -1548,8 +1633,11 @@ function showSetResult() {
   hideAllScreens();
   setResultScreen.hidden = false;
 
-  setResultLabel.textContent = info.label + "(" + info.kind + ")　セット " + setNo + " / " + setCount;
-  setResultTitle.textContent = allDone ? info.label + "の学習は完了！" : "セット完了";
+  setResultLabel.textContent = resultLabel + "　セット " + setNo + " / " + setCount;
+  setResultTitle.textContent = allDone
+    ? (activeSessionOverride ? "苦手特訓完了！" : info.label + "の学習は完了！")
+    : "セット完了";
+  setNextButton.textContent = activeSessionOverride ? "苦手特訓を続ける" : "次のセットへ";
   setResultScore.textContent = okCount + " / " + entries.length + " 問 正解";
 
   setResultList.innerHTML = "";
@@ -2496,6 +2584,8 @@ vocabularyBackButton.addEventListener("click", showSubjects);
 document.querySelectorAll("[data-vocabulary]").forEach((button) => {
   button.addEventListener("click", () => {
     activeVocabularyBook = button.dataset.vocabulary === "重要古文単語315" ? "kobun315" : "target1900";
+    activeVocabularyRange = "all";
+    targetReturnTo = showVocabulary;
     showTargetHome();
   });
 });
@@ -2511,7 +2601,7 @@ userNameInput.addEventListener("keydown", (e) => {
 });
 
 // ターゲット1900ホーム
-targetBackButton.addEventListener("click", showVocabulary);
+targetBackButton.addEventListener("click", () => targetReturnTo());
 startQuizButton.addEventListener("click", startQuiz);
 
 // 単語の状況: 数字のボタンから、その項目の一覧を開く
@@ -2549,16 +2639,29 @@ toggleSlotButton.addEventListener("click", () => {
   renderTargetHome();
 });
 
+startWeakTrainingButton.addEventListener("click", startWeakTraining);
+
 resetTargetButton.addEventListener("click", () => {
-  const bookName = isKobunBook() ? "重要古文単語315" : "ターゲット1900";
+  const isTestRange = isKobunBook() && activeVocabularyRange === "test";
+  const bookName = isKobunBook()
+    ? (isTestRange ? "重要古文単語315のテスト範囲" : "重要古文単語315")
+    : "ターゲット1900";
   const ok = confirm(bookName + "の学習記録をリセットします。よろしいですか？");
   if (!ok) return;
 
-  if (isKobunBook()) userData.kobun315 = defaultKobunData();
-  else userData.target1900 = defaultTargetData();
+  if (isTestRange) {
+    activeBookWords().forEach((word) => { delete userData.kobun315.words[word.id]; });
+    userData.kobun315.testPlan = null;
+  } else if (isKobunBook()) {
+    userData.kobun315 = defaultKobunData();
+  } else {
+    userData.target1900 = defaultTargetData();
+  }
 
-  userData.dayOffset = 0;
-  userData.testSlot = null;
+  if (!isTestRange) {
+    userData.dayOffset = 0;
+    userData.testSlot = null;
+  }
   saveUserData();
   renderTargetHome();
 });

@@ -122,3 +122,73 @@ test("以前の学習記録と午前・夕方セッションを正しく復元�
   assert.equal(result.plan.sessions.am.log[0].id, 1);
 });
 
+
+
+test("古典の学習メニューにテスト範囲への入口がある", () => {
+  assert.match(app, /"古典":\s*\[\s*\{\s*title: "単語帳"/);
+  assert.match(app, /title: "テスト範囲"[\s\S]*?vocabulary: "kobun315-test"/);
+  assert.match(app, /subject === "国語" && course === "古典"/);
+  assert.match(app, /child\.vocabulary === "kobun315-test"/);
+});
+
+test("テスト範囲は41〜80番と290〜315番の66語だけを対象にする", () => {
+  const vm = require("node:vm");
+  const activeWords = vm.runInNewContext("(" + functionBody("activeBookWords") + ")", {
+    isKobunBook: () => true,
+    activeVocabularyRange: "test",
+    KOBUN315_BOOK_WORDS: words.map((word, index) => ({ id: index + 1 }))
+  });
+  const ids = Array.from(activeWords(), (word) => word.id);
+  assert.equal(ids.length, 66);
+  assert.deepEqual(ids.slice(0, 3), [41, 42, 43]);
+  assert.deepEqual(ids.slice(37, 42), [78, 79, 80, 290, 291]);
+  assert.deepEqual(ids.slice(-3), [313, 314, 315]);
+});
+
+test("全315語とテスト範囲の出題計画は別々に保持する", () => {
+  const vm = require("node:vm");
+  const activePlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + ")", {
+    isKobunBook: () => true,
+    activeVocabularyRange: "test"
+  });
+  assert.equal(activePlanKey(), "testPlan");
+  const allPlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + ")", {
+    isKobunBook: () => true,
+    activeVocabularyRange: "all"
+  });
+  assert.equal(allPlanKey(), "plan");
+  assert.match(functionBody("defaultKobunData"), /testPlan: null/);
+  assert.match(functionBody("ensureDay"), /const key = activePlanKey\(\)/);
+});
+
+test("苦手特訓は現在の学習範囲内で苦手度4以上の単語だけを苦手度順に出題する", () => {
+  const vm = require("node:vm");
+  let started = false;
+  const sandbox = {
+    activeBookData: () => ({ words: {
+      41: { weak: 7 }, 42: { weak: 2 }, 290: { weak: 5 }, 315: { weak: 9 }
+    }}),
+    // 今回はテスト範囲に含まれる3語だけを返す。315番は候補から除外する。
+    activeBookWords: () => [{ id: 41 }, { id: 42 }, { id: 290 }],
+    WEAK_THRESHOLD: 4,
+    DAILY_MAX: 30,
+    currentSlot: () => null,
+    startQuiz: () => { started = true; },
+    activeSlot: null,
+    activeSessionOverride: null
+  };
+  const training = vm.runInNewContext("(" + functionBody("startWeakTraining") + ")", sandbox);
+  training();
+  assert.equal(started, true);
+  assert.deepEqual(Array.from(sandbox.activeSessionOverride.queue), [41, 290]);
+  assert.equal(sandbox.activeSessionOverride.slot, "weak");
+  assert.equal(sandbox.activeSessionOverride.queue.length, 2);
+});
+
+test("苦手特訓ボタンが画面にあり、通常のクイズと同じ記録・回答処理を使う", () => {
+  assert.match(html, /id="start-weak-training-button"/);
+  assert.match(app, /startWeakTrainingButton\.addEventListener\("click", startWeakTraining\)/);
+  assert.match(functionBody("startWeakTraining"), /weak >= WEAK_THRESHOLD/);
+  assert.match(functionBody("startWeakTraining"), /startQuiz\(\)/);
+  assert.match(functionBody("recordResult"), /applyResult\(id, success\)/);
+});
