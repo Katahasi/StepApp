@@ -269,18 +269,31 @@ function isKobunBook() {
 function activeBookData() {
   return isKobunBook() ? userData.kobun315 : userData.target1900;
 }
-function activeBookWords() {
-  if (!isKobunBook()) return TARGET1900_WORDS;
-  if (activeVocabularyRange !== "test") return KOBUN315_BOOK_WORDS;
+// 期末のテスト範囲(41〜80番と290〜315番の66語)
+function kobunTestRangeWords() {
   return KOBUN315_BOOK_WORDS.filter((w) =>
     (w.id >= 41 && w.id <= 80) || (w.id >= 290 && w.id <= 315)
   );
+}
+function activeBookWords() {
+  if (!isKobunBook()) return TARGET1900_WORDS;
+  return activeVocabularyRange === "test" ? kobunTestRangeWords() : KOBUN315_BOOK_WORDS;
 }
 function activePlanKey() {
   return isKobunBook() && activeVocabularyRange === "test" ? "testPlan" : "plan";
 }
 function activeBookWordsById() {
   return isKobunBook() ? kobunWordsById : wordsById;
+}
+// 画面タイトル・確認ダイアログに使う、いまの単語帳の名前
+function activeBookTitle() {
+  if (!isKobunBook()) return "ターゲット1900";
+  return activeVocabularyRange === "test" ? "重要古文単語315（テスト範囲）" : "重要古文単語315";
+}
+// 一覧画面などから単語帳ホームへ戻るボタンの文言
+function activeBookBackLabel() {
+  if (!isKobunBook()) return "← ターゲット1900に戻る";
+  return activeVocabularyRange === "test" ? "← テスト範囲に戻る" : "← 重要古文単語315に戻る";
 }
 
 // 単語をidで引けるようにする
@@ -510,6 +523,31 @@ function loadUserData(name) {
     kobun315,
     workbook: data.workbook || {}
   };
+}
+
+// 学習記録のリセット(アプリ内のボタンと、管理者画面で共通に使う)
+//   book : "target1900" / "kobun315"
+//   range: "all"(その単語帳ぜんぶ) / "test"(古文のテスト範囲66語だけ)
+// 日付・時間帯のテスト設定は2つの単語帳で共有しているため、
+// 両方の単語帳が空になったときだけ元に戻す(片方を消しただけで、もう片方の復習日がずれないように)。
+function resetBookRecords(data, book, range) {
+  if (book === "kobun315") {
+    if (range === "test") {
+      kobunTestRangeWords().forEach((word) => { delete data.kobun315.words[word.id]; });
+      data.kobun315.testPlan = null;
+    } else {
+      data.kobun315 = defaultKobunData();
+    }
+  } else {
+    data.target1900 = defaultTargetData();
+  }
+
+  const empty = Object.keys(data.target1900.words || {}).length === 0 &&
+    Object.keys(data.kobun315.words || {}).length === 0;
+  if (empty) {
+    data.dayOffset = 0;
+    data.testSlot = null;
+  }
 }
 
 function saveUserData() {
@@ -1039,9 +1077,7 @@ function sessionProgressText(plan, slot) {
 function renderTargetHome() {
   const t = activeBookData();
   const bookWords = activeBookWords();
-  targetBookTitle.textContent = isKobunBook()
-    ? (activeVocabularyRange === "test" ? "重要古文単語315（テスト範囲）" : "重要古文単語315")
-    : "ターゲット1900";
+  targetBookTitle.textContent = activeBookTitle();
   const plan = ensureDay();
   const today = todayString();
   const slot = currentSlot();
@@ -1196,9 +1232,7 @@ function createTag(text, className) {
 
 function showWordStatus(filter) {
   wordFilter = filter || "all";
-  wordsBackButton.textContent = isKobunBook()
-    ? (activeVocabularyRange === "test" ? "← テスト範囲に戻る" : "← 重要古文単語315に戻る")
-    : "← ターゲット1900に戻る";
+  wordsBackButton.textContent = activeBookBackLabel();
 
   hideAllScreens();
   wordsScreen.hidden = false;
@@ -1563,7 +1597,9 @@ function showFeedback(isCorrect, fromChoice) {
   quizFeedbackSentence.hidden = false;
   quizFeedbackSentenceJa.hidden = false;
 
-  if (!fromChoice) {
+  // 古文は4択が最初の回答なので、正解ならTargetの入力正解と同じ「正解！」を出す。
+  const answeredFirstTry = !fromChoice || (isKobunBook() && current.firstTryOk);
+  if (answeredFirstTry && isCorrect) {
     quizFeedbackTitle.textContent = "⭕ 正解！";
   } else if (isCorrect) {
     quizFeedbackTitle.textContent = "⭕ 4択は正解";
@@ -2642,26 +2678,10 @@ toggleSlotButton.addEventListener("click", () => {
 startWeakTrainingButton.addEventListener("click", startWeakTraining);
 
 resetTargetButton.addEventListener("click", () => {
-  const isTestRange = isKobunBook() && activeVocabularyRange === "test";
-  const bookName = isKobunBook()
-    ? (isTestRange ? "重要古文単語315のテスト範囲" : "重要古文単語315")
-    : "ターゲット1900";
-  const ok = confirm(bookName + "の学習記録をリセットします。よろしいですか？");
+  const ok = confirm(activeBookTitle() + "の学習記録をリセットします。よろしいですか？");
   if (!ok) return;
 
-  if (isTestRange) {
-    activeBookWords().forEach((word) => { delete userData.kobun315.words[word.id]; });
-    userData.kobun315.testPlan = null;
-  } else if (isKobunBook()) {
-    userData.kobun315 = defaultKobunData();
-  } else {
-    userData.target1900 = defaultTargetData();
-  }
-
-  if (!isTestRange) {
-    userData.dayOffset = 0;
-    userData.testSlot = null;
-  }
+  resetBookRecords(userData, activeVocabularyBook, activeVocabularyRange);
   saveUserData();
   renderTargetHome();
 });

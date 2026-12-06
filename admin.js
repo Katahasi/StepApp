@@ -51,6 +51,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
   const adminUserSelect = document.getElementById("admin-user-select");
   const adminUserSummary = document.getElementById("admin-user-summary");
   const adminResetTarget = document.getElementById("admin-reset-target");
+  const adminResetKobun = document.getElementById("admin-reset-kobun");
   const adminResetWorkbook = document.getElementById("admin-reset-workbook");
   const adminResetAll = document.getElementById("admin-reset-all");
   const adminDeleteUser = document.getElementById("admin-delete-user");
@@ -132,6 +133,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
   function summaryOf(name) {
     const data = getDataFor(name);
     const learned = Object.keys(data.target1900.words || {}).length;
+    const kobunLearned = Object.keys((data.kobun315 && data.kobun315.words) || {}).length;
 
     let workbookDone = 0;
     Object.keys(data.workbook || {}).forEach((wbId) => {
@@ -141,7 +143,8 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
       });
     });
 
-    return "単語帳: " + learned + " 語を学習済み　/　ワークブック: " + workbookDone + " 問を完了";
+    return "ターゲット1900: " + learned + " 語を学習済み　/　古文単語315: " + kobunLearned +
+      " 語を学習済み　/　ワークブック: " + workbookDone + " 問を完了";
   }
 
   function renderAdmin() {
@@ -175,7 +178,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
     }
     adminUserSelect.value = adminSelected;
 
-    [adminResetTarget, adminResetWorkbook, adminResetAll, adminDeleteUser].forEach((b) => {
+    [adminResetTarget, adminResetKobun, adminResetWorkbook, adminResetAll, adminDeleteUser].forEach((b) => {
       b.disabled = !hasUsers;
     });
 
@@ -258,6 +261,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
 
     const labels = {
       target: "単語帳(ターゲット1900)の記録",
+      kobun: "古文単語315の記録(テスト範囲を含む)",
       workbook: "ワークブックの記録",
       all: "学習記録のすべて"
     };
@@ -268,7 +272,13 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
     const data = getDataFor(name);
 
     if (kind === "target" || kind === "all") {
-      data.target1900 = defaultTargetData();
+      resetBookRecords(data, "target1900", "all");
+    }
+    if (kind === "kobun" || kind === "all") {
+      resetBookRecords(data, "kobun315", "all");
+    }
+    if (kind === "all") {
+      // 学習記録をすべて消すときは、日付・時間帯のテスト設定も確実に戻す
       data.dayOffset = 0;
       data.testSlot = null;
     }
@@ -345,6 +355,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
   });
 
   adminResetTarget.addEventListener("click", () => resetFor("target"));
+  adminResetKobun.addEventListener("click", () => resetFor("kobun"));
   adminResetWorkbook.addEventListener("click", () => resetFor("workbook"));
   adminResetAll.addEventListener("click", () => resetFor("all"));
   adminDeleteUser.addEventListener("click", deleteSelectedUser);

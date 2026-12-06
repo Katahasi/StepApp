@@ -4,10 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --check app.js && node --check kobun315-words.js && node --test"
+    "test": "node --check app.js && node --check admin.js && node --check kobun315-words.js && node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs"
+  "type": "commonjs",
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
 }
