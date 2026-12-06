@@ -133,10 +133,15 @@ test("古典の学習メニューにテスト範囲への入口がある", () =>
 
 test("テスト範囲は41〜80番と290〜315番の66語だけを対象にする", () => {
   const vm = require("node:vm");
+  const bookWords = words.map((word, index) => ({ id: index + 1 }));
+  const kobunTestRangeWords = vm.runInNewContext("(" + functionBody("kobunTestRangeWords") + ")", {
+    KOBUN315_BOOK_WORDS: bookWords
+  });
   const activeWords = vm.runInNewContext("(" + functionBody("activeBookWords") + ")", {
     isKobunBook: () => true,
     activeVocabularyRange: "test",
-    KOBUN315_BOOK_WORDS: words.map((word, index) => ({ id: index + 1 }))
+    kobunTestRangeWords,
+    KOBUN315_BOOK_WORDS: bookWords
   });
   const ids = Array.from(activeWords(), (word) => word.id);
   assert.equal(ids.length, 66);
