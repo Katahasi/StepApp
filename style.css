@@ -999,7 +999,7 @@ footer {
 /* ===== 物理プリントの図（PDFから切り出した図のスプライト） ===== */
 .physics-figure-card { margin:14px 0 4px; }
 .physics-figure-preview,.physics-figure-large {
-  display:block; width:100%; aspect-ratio:4/3;
+  display:block; width:100%; height:auto;
   border:1px solid #e1e3ec; border-radius:12px;
   background-color:#fff; object-fit:contain;
 }

@@ -2253,8 +2253,7 @@ function loadPhysics() {
   physicsFigureCard.hidden = !figureSvg;
   physicsFigureModal.hidden = true;
   if (figureSvg) {
-    const figureUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(figureSvg);
-    physicsFigurePreview.src = figureUrl;
+    const figureUrl = figureSvg.startsWith("data:") ? figureSvg : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(figureSvg);    physicsFigurePreview.src = figureUrl;
     physicsFigurePreview.alt = (p.label || "問題") + "の図。タップすると拡大表示します。";
     physicsFigureLarge.src = figureUrl;
     physicsFigureLarge.alt = (p.label || "問題") + "の拡大図";
