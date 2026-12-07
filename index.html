@@ -648,17 +648,19 @@
   <!-- ============================================================
        JavaScript（読み込む順番が大切です）
        1. words/target1900-words.js     ターゲット1900の単語データとバージョン
-       2. words-pool.js                 4択の選択肢用データ
-       3. LogicAndExpression-workbook.js ワークブック（並べ替え問題）のデータ
-       4. app.js                        アプリ本体
-       5. admin.js                      管理者機能（app.js のあとに読み込む）
+       2. words/kobun315-words.js         古文単語315の単語データとバージョン
+       3. words/target1900-words-pool.js  4択の選択肢用データ
+       4. LogicAndExpression-workbook.js ワークブック（並べ替え問題）のデータ
+       5. app.js                        アプリ本体
+       6. admin.js                      管理者機能（app.js のあとに読み込む）
        ============================================================ -->
   <script src="words/target1900-words.js"></script>
-  <script src="kobun315-words.js"></script>
-  <script src="words-pool.js"></script>
-  <script src="LogicAndExpression-workbook.js"></script>
-  <script src="Physics-prints.js"></script>
-  <script src="Physics-figures.js"></script>
+  <script src="words/kobun315-words.js"></script>
+  <script src="words/target1900-words-pool.js"></script>
+  <script src="Subjects/LogicAndExpression/LogicAndExpression-workbook.js"></script>
+  <script src="Subjects/Physics/Physics-prints.js"></script>
+  <script src="Subjects/Physics/Physics-figures.js"></script>
+  <script src="Subjects/Math/MathC-prints.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
 
