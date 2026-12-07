@@ -197,3 +197,21 @@ test("苦手特訓ボタンが画面にあり、通常のクイズと同じ記�
   assert.match(functionBody("startWeakTraining"), /startQuiz\(\)/);
   assert.match(functionBody("recordResult"), /applyResult\(id, success\)/);
 });
+
+
+test("教科メニューのテスト範囲は時刻に関係なくいつでも学習できる", () => {
+  assert.match(functionBody("isAnytimeVocabularyRange"), /isKobunBook\(\) && activeVocabularyRange === "test"/);
+  assert.match(functionBody("vocabularyStudySlot"), /isAnytimeVocabularyRange\(\) \? "pm" : currentSlot\(\)/);
+  assert.match(functionBody("renderTargetHome"), /const anytime = isAnytimeVocabularyRange\(\)/);
+  assert.match(functionBody("renderTargetHome"), /if \(anytime\)/);
+  assert.match(functionBody("renderTargetHome"), /いつでも学習できます/);
+  assert.match(functionBody("startQuiz"), /const slot = vocabularyStudySlot\(\)/);
+  assert.match(functionBody("loadQuestion"), /テスト範囲/);
+  assert.match(functionBody("showSetResult"), /今日のテスト範囲の学習は完了/);
+});
+
+test("いつでも学習できる設定は315語全体やターゲット1900の時間割を変更しない", () => {
+  assert.match(functionBody("isAnytimeVocabularyRange"), /activeVocabularyRange === "test"/);
+  assert.match(functionBody("vocabularyStudySlot"), /: currentSlot\(\)/);
+  assert.match(functionBody("activePlanKey"), /activeVocabularyRange === "test" \? "testPlan" : "plan"/);
+});
