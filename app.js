@@ -709,7 +709,7 @@ function showCourses(subject) {
       selectedCourse = course;
 
       if (subject === "英語" || (subject === "理科" && course === "物理") ||
-          (subject === "国語" && course === "古典")) {
+         (subject === "国語" && course === "古典")||(subject === "数学" && course === "数学C")) {
         showLearningMenu();
       } else {
         alert(subject + "・" + course + "を選択しました！");
