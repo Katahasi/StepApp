@@ -376,7 +376,22 @@ const learningMenus = {
         }
       ]
     }
-  ]
+  ],
+  "数学C": [
+    {
+      title: "プリント",
+      sub: "Math C Prints",
+      icon: "📝",
+      children: [
+        {
+          title: "期末対策プリント",
+          sub: "ベクトル",
+          icon: "📄",
+          workbook: "math-prints"
+        }
+      ]
+    }
+  ],
 };
 
 // ============================================================
