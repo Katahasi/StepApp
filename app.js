@@ -212,6 +212,7 @@ const MAX_WEAK = 10;                             // 苦手度の上限
 const WEAK_UP = 2;                               // 間違い・わからないで上がる苦手度
 const WEAK_UP_CHOICE_WRONG = 1;                  // 4択でも間違えたときに、さらに上がる苦手度
 const WEAK_DOWN = 1;                             // 正解で下がる苦手度
+const WEAK_UP_PRACTICE_WRONG = 1;                // 同じ日の2回目以降に間違えたときに上がる苦手度
 const WEAK_THRESHOLD = 4;                        // 「苦手」とみなす苦手度
 const MASTERED_LEVEL = 4;                        // 「定着」とみなすレベル
 
@@ -469,7 +470,9 @@ function normalizeKobunData(source, dayOffset) {
       correct: Number(old.correct === undefined ? remembered : old.correct) || 0,
       wrong: Number(old.wrong === undefined ? Math.max(0, seen - remembered) : old.wrong) || 0,
       due: typeof old.due === "string" ? old.due : today,
-      last: typeof old.last === "string" ? old.last.slice(0, 10) : today
+      last: typeof old.last === "string" ? old.last.slice(0, 10) : today,
+      credit: typeof old.credit === "string" ? old.credit.slice(0, 10) : null,
+      practice: Number(old.practice) || 0    
     };
   });
 
@@ -913,22 +916,62 @@ function deleteUser(name) {
 // 忘却曲線と苦手度(単語帳)
 // ============================================================
 
+// 苦手特訓中か(特訓は「練習」であり、成績にはあまり数えない)
+function isWeakTraining() {
+  return !!(activeSessionOverride && activeSessionOverride.slot === "weak");
+}
+
 // 結果を単語の記録に反映する
 // success: 最初の回答で正解できたか
+//   ・1語につき、成績として認めるのは1日1回(s.credit に日付を記録)
+//   ・苦手特訓で、復習日が来ていない単語に正解しても、level・weak・復習日は変えない
+//   ・間違いは、苦手特訓でも反映する(忘れかけている証拠なので)
 function applyResult(id, success) {
   const t = activeBookData();
   const today = todayString();
 
-  const s = t.words[id] || {
+  const known = t.words[id];
+  const s = known || {
     level: 0,   // 連続正解の回数(復習間隔の段階)
     weak: 0,    // 苦手度
     correct: 0,
     wrong: 0,
     due: today,
-    last: today
+    last: today,
+    credit: null, // 最後に成績として認めた日
+    practice: 0   // 練習として正解した回数
   };
 
   const before = s.weak;
+  // 古い記録には credit がないので、最後に答えた日を代わりに使う
+  const creditedToday = !!known && (s.credit || s.last) === today;
+  const isDue = !known || s.due <= today;
+  const practiceOnly = creditedToday || (isWeakTraining() && !isDue);
+
+  // 練習としての正解: 記録は変えない
+  if (practiceOnly && success) {
+    s.practice = (s.practice || 0) + 1;
+    t.words[id] = s;
+    return {
+      before: before,
+      after: s.weak,
+      days: Math.max(1, diffDays(today, s.due)),
+      practice: true
+    };
+  }
+
+  // 同じ日の2回目以降の間違い: 軽く反映して、復習を翌日に引き戻す
+  //   (復習日前の単語を特訓で初めて間違えた場合は、ここに入れず、下で通常の不正解として扱う)
+  if (creditedToday && !success) {
+    s.wrong += 1;
+    s.weak = Math.min(MAX_WEAK, s.weak + WEAK_UP_PRACTICE_WRONG);
+    const tomorrow = addDays(today, 1);
+    if (s.due > tomorrow) s.due = tomorrow;
+    s.last = today;
+    t.words[id] = s;
+    return { before: before, after: s.weak, days: 1, practice: true };
+  }
+
   let days;
 
   if (success) {
@@ -952,9 +995,10 @@ function applyResult(id, success) {
 
   s.due = addDays(today, days);
   s.last = today;
+  s.credit = today;
   t.words[id] = s;
 
-  return { before: before, after: s.weak, days: days };
+  return { before: before, after: s.weak, days: days, practice: false };
 }
 
 // 4択でも間違えたときに、苦手度をさらに上げる(新しい苦手度を返す)
@@ -1497,6 +1541,7 @@ function recordResult(success) {
   current.weakBefore = result.before;
   current.weakAfter = result.after;
   current.days = result.days;
+  current.practice = !!result.practice;
 }
 
 // 入力して「答える」
@@ -1645,8 +1690,11 @@ function showFeedback(isCorrect, fromChoice) {
   } else if (!current.firstTryOk) {
     weakText += "(最初の回答でできなかったため、復習します)";
   }
+  if (current.practice && current.firstTryOk) {
+    weakText = "練習として記録しました(復習日は変わりません)。次に出る日: " + next +
+      "。その日に思い出せると、定着に進みます。";
+  }
   quizFeedbackWeak.textContent = weakText;
-
   quizFeedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
