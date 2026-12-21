@@ -138,6 +138,8 @@ const statWeak = document.getElementById("stat-weak");
 const statDue = document.getElementById("stat-due");
 const openWordsButton = document.getElementById("open-words-button");
 const advanceDayButton = document.getElementById("advance-day-button");
+const resetDayButton = document.getElementById("reset-day-button");
+
 const toggleSlotButton = document.getElementById("toggle-slot-button");
 const resetTargetButton = document.getElementById("reset-target-button");
 const startWeakTrainingButton = document.getElementById("start-weak-training-button");
@@ -566,6 +568,31 @@ function resetBookRecords(data, book, range) {
     data.dayOffset = 0;
     data.testSlot = null;
   }
+}
+
+// 1語ぶんの学習記録を消して未学習に戻す(消せたら true)
+function resetWordRecord(book, id) {
+  if (!book || !book.words || !book.words[id]) return false;
+  delete book.words[id];
+  return true;
+}
+
+// テスト用に進めた日付を実際の日付に戻す。
+// 進めた日に付いた記録は、間隔を保ったまま今日にずらす。ずらした語数を返す。
+function rewindTestDate(data, realToday) {
+  if (!data || !data.dayOffset) return 0;
+  let shifted = 0;
+  [data.target1900, data.kobun315].forEach((book) => {
+    Object.values((book && book.words) || {}).forEach((s) => {
+      if (typeof s.last !== "string" || typeof s.due !== "string" || s.last <= realToday) return;
+      const shift = diffDays(realToday, s.last);
+      s.last = realToday;
+      s.due = addDays(s.due, -shift);
+      shifted += 1;
+    });
+  });
+  data.dayOffset = 0;
+  return shifted;
 }
 
 function saveUserData() {
@@ -1149,7 +1176,10 @@ function renderTargetHome() {
     ? "国語 ＞ 古典 ＞ 単語帳 ＞ テスト範囲　／　" + dateText
     : dateText;
   toggleSlotButton.textContent = "時間帯: " + testSlotLabel();
-
+  resetDayButton.disabled = !userData.dayOffset;
+  resetDayButton.textContent = userData.dayOffset
+    ? "日付を元に戻す(+" + userData.dayOffset + "日)"
+    : "日付を元に戻す";
   sessionOverview.textContent =
     "今日の進み具合　" + sessionProgressText(plan, "am") + "　/　" + sessionProgressText(plan, "pm");
 
@@ -1299,6 +1329,15 @@ function showWordStatus(filter) {
   window.scrollTo(0, 0);
 }
 
+function resetOneWord(w) {
+  const ok = confirm("「" + w.word + "」の学習記録をリセットして、未学習に戻します。よろしいですか？");
+  if (!ok) return;
+  if (resetWordRecord(activeBookData(), w.id)) {
+    saveUserData();
+    renderWordList();
+  }
+}
+
 function renderWordList() {
   const today = todayString();
 
@@ -1387,6 +1426,12 @@ function renderWordList() {
       }
       next.textContent += "　○" + st.correct + " ×" + st.wrong;
       li.appendChild(next);
+      const resetButton = document.createElement("button");
+      resetButton.className = "word-reset-button";
+      resetButton.textContent = "リセット";
+      resetButton.title = "この単語の学習記録をリセット";
+      resetButton.addEventListener("click", () => resetOneWord(w));
+      li.appendChild(resetButton);
     }
 
     wordListEl.appendChild(li);
@@ -2720,6 +2765,18 @@ wordFilterBar.querySelectorAll(".chip").forEach((chip) => {
 // テスト用
 advanceDayButton.addEventListener("click", () => {
   userData.dayOffset = (userData.dayOffset || 0) + 1;
+  saveUserData();
+  renderTargetHome();
+});
+
+resetDayButton.addEventListener("click", () => {
+  if (!userData.dayOffset) return;
+  const ok = confirm(
+    "テスト用に進めた日付(+" + userData.dayOffset + "日)を実際の日付に戻します。" +
+    "進めた日に付いた学習記録は、実際の今日にずらします。よろしいですか？"
+  );
+  if (!ok) return;
+  rewindTestDate(userData, formatDate(new Date()));
   saveUserData();
   renderTargetHome();
 });
