@@ -345,6 +345,7 @@ const learningMenus = {
       icon: "📚",
       children: [
         { title: "Vision Quest WORKBOOK", icon: "📕", workbook: "vision-quest" },
+        { title: "Build Up 1 名詞と冠詞", icon: "📘", workbook: "build-up-1" },
         { title: "View Point Basic", icon: "📗" },
         { title: "期末対策プリント", icon: "🗒️" }
       ]
@@ -617,6 +618,31 @@ function todayString() {
   const d = new Date();
   d.setDate(d.getDate() + (userData.dayOffset || 0));
   return formatDate(d);
+}
+
+// テスト用: 日付を1日戻す。その日に学習した記録も1日ずらす(間隔は保つ)
+function shiftRecordsBack(words, day) {
+  Object.keys(words || {}).forEach((id) => {
+    const s = words[id];
+    if (s && s.last === day && s.due) {
+      s.last = addDays(s.last, -1);
+      s.due = addDays(s.due, -1);
+    }
+  });
+}
+
+function stepBackOneDay() {
+  if (!userData || (userData.dayOffset || 0) <= 0) return false;
+  const day = todayString();
+  shiftRecordsBack(userData.target1900.words, day);
+  if (userData.kobun315) {
+    shiftRecordsBack(userData.kobun315.words, day);
+    userData.kobun315.plan = null;
+  }
+  userData.dayOffset -= 1;
+  userData.target1900.plan = null;
+  saveUserData();
+  return true;
 }
 
 function addDays(dateStr, days) {
