@@ -139,10 +139,17 @@ const statDue = document.getElementById("stat-due");
 const openWordsButton = document.getElementById("open-words-button");
 const advanceDayButton = document.getElementById("advance-day-button");
 const resetDayButton = document.getElementById("reset-day-button");
-const backDayButton = document.getElementById("back-day-button");
+
 const toggleSlotButton = document.getElementById("toggle-slot-button");
 const resetTargetButton = document.getElementById("reset-target-button");
+const backDayButton = document.getElementById("back-day-button");
 const startWeakTrainingButton = document.getElementById("start-weak-training-button");
+const customRangePanel = document.getElementById("custom-range-panel");
+const customRangeRows = document.getElementById("custom-range-rows");
+const customRangeAdd = document.getElementById("custom-range-add");
+const customRangeStart = document.getElementById("custom-range-start");
+const customRangeExit = document.getElementById("custom-range-exit");
+const customRangeMessage = document.getElementById("custom-range-message");
 
 // 単語の状況(一覧)
 const wordsBackButton = document.getElementById("words-back-button");
@@ -279,10 +286,15 @@ function kobunTestRangeWords() {
   );
 }
 function activeBookWords() {
+  if (activeVocabularyRange === "custom") {
+    const all = isKobunBook() ? KOBUN315_BOOK_WORDS : TARGET1900_WORDS;
+    return all.filter((w) => inRanges(w.id, activeBookData().ranges));
+  }
   if (!isKobunBook()) return TARGET1900_WORDS;
   return activeVocabularyRange === "test" ? kobunTestRangeWords() : KOBUN315_BOOK_WORDS;
 }
 function activePlanKey() {
+  if (activeVocabularyRange === "custom") return "customPlan";
   return isKobunBook() && activeVocabularyRange === "test" ? "testPlan" : "plan";
 }
 function activeBookWordsById() {
@@ -290,11 +302,13 @@ function activeBookWordsById() {
 }
 // 画面タイトル・確認ダイアログに使う、いまの単語帳の名前
 function activeBookTitle() {
+  if (activeVocabularyRange === "custom") return (isKobunBook() ? "重要古文単語315" : "ターゲット1900") + "（テスト特化）";
   if (!isKobunBook()) return "ターゲット1900";
   return activeVocabularyRange === "test" ? "重要古文単語315（テスト範囲）" : "重要古文単語315";
 }
 // 一覧画面などから単語帳ホームへ戻るボタンの文言
 function activeBookBackLabel() {
+  if (activeVocabularyRange === "custom") return "← テスト特化に戻る";
   if (!isKobunBook()) return "← ターゲット1900に戻る";
   return activeVocabularyRange === "test" ? "← テスト範囲に戻る" : "← 重要古文単語315に戻る";
 }
@@ -505,7 +519,10 @@ function normalizeKobunData(source, dayOffset) {
     plan = { date: source.plan.date, sessions };
   }
   const testPlan = source.testPlan && source.testPlan.sessions ? source.testPlan : null;
-  return { version: KOBUN315_VERSION, words, plan, testPlan };
+  return {
+    version: KOBUN315_VERSION, words, plan, testPlan,
+    ranges: source.ranges || [], customPlan: source.customPlan || null
+  };
 }
 
 function defaultUserData() {
@@ -539,7 +556,9 @@ function loadUserData(name) {
     target1900: {
       version: TARGET1900_VERSION,
       words: t.words || {},
-      plan: t.plan || null
+      plan: t.plan || null,
+      ranges: t.ranges || [],
+      customPlan: t.customPlan || null
     },
     kobun315,
     workbook: data.workbook || {}
@@ -552,7 +571,14 @@ function loadUserData(name) {
 // 日付・時間帯のテスト設定は2つの単語帳で共有しているため、
 // 両方の単語帳が空になったときだけ元に戻す(片方を消しただけで、もう片方の復習日がずれないように)。
 function resetBookRecords(data, book, range) {
-  if (book === "kobun315") {
+  if (range === "custom") {
+    // テスト特化: 指定範囲の記録だけを消す
+    const target = data[book];
+    Object.keys(target.words).forEach((id) => {
+      if (inRanges(Number(id), target.ranges)) delete target.words[id];
+    });
+    target.customPlan = null;
+  } else if (book === "kobun315") {
     if (range === "test") {
       kobunTestRangeWords().forEach((word) => { delete data.kobun315.words[word.id]; });
       data.kobun315.testPlan = null;
@@ -569,6 +595,74 @@ function resetBookRecords(data, book, range) {
     data.dayOffset = 0;
     data.testSlot = null;
   }
+}
+
+// ---------- テスト特化モード(番号の範囲指定) ----------
+function inRanges(id, ranges) {
+  return (ranges || []).some(([from, to]) => id >= from && id <= to);
+}
+
+// 入力欄の [開始, 終了] の文字列を範囲に変換する。両方空の行は無視する。
+function parseRanges(pairs, max) {
+  const ranges = [];
+  for (const pair of pairs) {
+    const [a, b] = pair.map((v) => String(v).trim());
+    if (a === "" && b === "") continue;
+    const from = Number(a);
+    const to = Number(b);
+    if (a === "" || b === "" || !Number.isInteger(from) || !Number.isInteger(to) ||
+        from < 1 || to > max || from > to) {
+      return { error: "範囲は 1～" + max + " の番号で、「開始 ≦ 終了」になるように入力してください。" };
+    }
+    ranges.push([from, to]);
+  }
+  return ranges.length ? { ranges } : { error: "範囲を1つ以上入力してください。" };
+}
+
+function addRangeRow(from, to) {
+  const row = document.createElement("div");
+  row.className = "button-row range-row";
+  [from, to].forEach((value, i) => {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.className = "text-input";
+    input.placeholder = i === 0 ? "何番から" : "何番まで";
+    input.value = value === undefined ? "" : String(value);
+    input.style.flex = "1";
+    input.style.minWidth = "0";
+    row.appendChild(input);
+  });
+  customRangeRows.appendChild(row);
+}
+
+function renderRangePanel() {
+  customRangePanel.hidden = activeVocabularyRange === "test";
+  customRangeExit.hidden = activeVocabularyRange !== "custom";
+  customRangeMessage.textContent = "";
+  customRangeRows.innerHTML = "";
+  const saved = activeBookData().ranges || [];
+  saved.forEach(([from, to]) => addRangeRow(from, to));
+  for (let i = saved.length; i < 2; i++) addRangeRow();
+}
+
+function startCustomRange() {
+  const pairs = Array.from(customRangeRows.children).map((row) =>
+    Array.from(row.children).map((input) => input.value)
+  );
+  const max = isKobunBook() ? KOBUN315_BOOK_WORDS.length : TARGET1900_WORDS.length;
+  const result = parseRanges(pairs, max);
+  if (result.error) {
+    customRangeMessage.textContent = result.error;
+    return;
+  }
+  const book = activeBookData();
+  if (JSON.stringify(book.ranges) !== JSON.stringify(result.ranges)) {
+    book.ranges = result.ranges;
+    book.customPlan = null; // 範囲を変えたら、今日の出題を作り直す
+  }
+  activeVocabularyRange = "custom";
+  saveUserData();
+  showTargetHome();
 }
 
 // 1語ぶんの学習記録を消して未学習に戻す(消せたら true)
@@ -638,9 +732,12 @@ function stepBackOneDay() {
   if (userData.kobun315) {
     shiftRecordsBack(userData.kobun315.words, day);
     userData.kobun315.plan = null;
+    userData.kobun315.testPlan = null;
+    userData.kobun315.customPlan = null;
   }
   userData.dayOffset -= 1;
   userData.target1900.plan = null;
+  userData.target1900.customPlan = null;
   saveUserData();
   return true;
 }
@@ -1169,6 +1266,7 @@ function showTargetHome() {
     : "← 単語帳に戻る";
   hideAllScreens();
   targetScreen.hidden = false;
+  renderRangePanel();
   renderTargetHome();
   window.scrollTo(0, 0);
 }
@@ -1201,6 +1299,10 @@ function renderTargetHome() {
   targetDateLabel.textContent = activeVocabularyRange === "test"
     ? "国語 ＞ 古典 ＞ 単語帳 ＞ テスト範囲　／　" + dateText
     : dateText;
+  if (activeVocabularyRange === "custom") {
+    targetDateLabel.textContent = "範囲: " + t.ranges.map(([a, b]) => a + "～" + b + "番").join("、") +
+      "（" + bookWords.length + "語）　／　" + dateText;
+  }
   toggleSlotButton.textContent = "時間帯: " + testSlotLabel();
   resetDayButton.disabled = !userData.dayOffset;
   backDayButton.disabled = !userData.dayOffset;
@@ -2826,6 +2928,12 @@ toggleSlotButton.addEventListener("click", () => {
 });
 
 startWeakTrainingButton.addEventListener("click", startWeakTraining);
+customRangeAdd.addEventListener("click", () => addRangeRow());
+customRangeStart.addEventListener("click", startCustomRange);
+customRangeExit.addEventListener("click", () => {
+  activeVocabularyRange = "all";
+  showTargetHome();
+});
 
 resetTargetButton.addEventListener("click", () => {
   const ok = confirm(activeBookTitle() + "の学習記録をリセットします。よろしいですか？");
