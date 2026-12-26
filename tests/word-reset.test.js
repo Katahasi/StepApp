@@ -177,3 +177,28 @@ test("日付を元に戻す確認でキャンセルすると、日付は戻ら�
   assert.equal(a.ev("userData.dayOffset"), 1);
   a.finish();
 });
+
+test("日付を1日戻す: 日付が1日戻り、その日の記録も1日前にずれる", async () => {
+  const a = await loadApp();
+  a.addUser("t4");
+  openTarget(a);
+  assert.equal(a.$("back-day-button").disabled, true, "日付を進めていないときは押せません");
+
+  learnOneSet(a);                       // 実際の今日に5語
+  a.click("advance-day-button");
+  learnOneSet(a);                       // 1日進めた日に5語
+  a.click("advance-day-button");        // +2日
+  a.click("back-day-button");           // +1日に戻る
+  assert.equal(a.ev("userData.dayOffset"), 1);
+  a.click("back-day-button");           // +0日に戻る
+  assert.equal(a.ev("userData.dayOffset"), 0);
+  assert.equal(a.stored("t4").dayOffset, 0);
+  assert.equal(a.$("back-day-button").disabled, true);
+  assert.equal(Object.keys(a.stored("t4").target1900.words).length, 10);
+  assert.equal(
+    a.ev("Object.values(userData.target1900.words).every((s) => s.last <= formatDate(new Date()))"),
+    true
+  );
+  assert.deepEqual(a.errors, []);
+  a.finish();
+});

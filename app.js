@@ -139,7 +139,7 @@ const statDue = document.getElementById("stat-due");
 const openWordsButton = document.getElementById("open-words-button");
 const advanceDayButton = document.getElementById("advance-day-button");
 const resetDayButton = document.getElementById("reset-day-button");
-
+const backDayButton = document.getElementById("back-day-button");
 const toggleSlotButton = document.getElementById("toggle-slot-button");
 const resetTargetButton = document.getElementById("reset-target-button");
 const startWeakTrainingButton = document.getElementById("start-weak-training-button");
@@ -1203,6 +1203,7 @@ function renderTargetHome() {
     : dateText;
   toggleSlotButton.textContent = "時間帯: " + testSlotLabel();
   resetDayButton.disabled = !userData.dayOffset;
+  backDayButton.disabled = !userData.dayOffset;
   resetDayButton.textContent = userData.dayOffset
     ? "日付を元に戻す(+" + userData.dayOffset + "日)"
     : "日付を元に戻す";
@@ -2793,6 +2794,10 @@ advanceDayButton.addEventListener("click", () => {
   userData.dayOffset = (userData.dayOffset || 0) + 1;
   saveUserData();
   renderTargetHome();
+});
+
+backDayButton.addEventListener("click", () => {
+  if (stepBackOneDay()) renderTargetHome();
 });
 
 resetDayButton.addEventListener("click", () => {
