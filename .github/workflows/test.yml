@@ -1,7 +1,7 @@
 name: StepApp tests
 on:
   push:
-    branches: ["feature/kobun-target-exact-clone"]
+    branches: ["main"]
   pull_request:
     branches: ["main"]
 jobs:

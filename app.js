@@ -144,6 +144,7 @@ const toggleSlotButton = document.getElementById("toggle-slot-button");
 const resetTargetButton = document.getElementById("reset-target-button");
 const backDayButton = document.getElementById("back-day-button");
 const startWeakTrainingButton = document.getElementById("start-weak-training-button");
+const masteryEstimate = document.getElementById("mastery-estimate");
 const customRangePanel = document.getElementById("custom-range-panel");
 const customRangeRows = document.getElementById("custom-range-rows");
 const customRangeAdd = document.getElementById("custom-range-add");
@@ -1076,12 +1077,8 @@ function isWeakTraining() {
 //   ・1語につき、成績として認めるのは1日1回(s.credit に日付を記録)
 //   ・苦手特訓で、復習日が来ていない単語に正解しても、level・weak・復習日は変えない
 //   ・間違いは、苦手特訓でも反映する(忘れかけている証拠なので)
-function applyResult(id, success) {
-  const t = activeBookData();
-  const today = todayString();
-
-  const known = t.words[id];
-  const s = known || {
+function scheduleResult(known, success, today, weakTraining) {
+  const s = known ? Object.assign({}, known) : {
     level: 0,   // 連続正解の回数(復習間隔の段階)
     weak: 0,    // 苦手度
     correct: 0,
@@ -1096,13 +1093,13 @@ function applyResult(id, success) {
   // 古い記録には credit がないので、最後に答えた日を代わりに使う
   const creditedToday = !!known && (s.credit || s.last) === today;
   const isDue = !known || s.due <= today;
-  const practiceOnly = creditedToday || (isWeakTraining() && !isDue);
+  const practiceOnly = creditedToday || (weakTraining && !isDue);
 
   // 練習としての正解: 記録は変えない
   if (practiceOnly && success) {
     s.practice = (s.practice || 0) + 1;
-    t.words[id] = s;
     return {
+      record: s,
       before: before,
       after: s.weak,
       days: Math.max(1, diffDays(today, s.due)),
@@ -1118,8 +1115,7 @@ function applyResult(id, success) {
     const tomorrow = addDays(today, 1);
     if (s.due > tomorrow) s.due = tomorrow;
     s.last = today;
-    t.words[id] = s;
-    return { before: before, after: s.weak, days: 1, practice: true };
+    return { record: s, before: before, after: s.weak, days: 1, practice: true };
   }
 
   let days;
@@ -1146,9 +1142,15 @@ function applyResult(id, success) {
   s.due = addDays(today, days);
   s.last = today;
   s.credit = today;
-  t.words[id] = s;
 
-  return { before: before, after: s.weak, days: days, practice: false };
+  return { record: s, before: before, after: s.weak, days: days, practice: false };
+}
+
+function applyResult(id, success) {
+  const t = activeBookData();
+  const result = scheduleResult(t.words[id], success, todayString(), isWeakTraining());
+  t.words[id] = result.record;
+  return result;
 }
 
 // 4択でも間違えたときに、苦手度をさらに上げる(新しい苦手度を返す)
@@ -1174,17 +1176,13 @@ function newTargetFor(backlog) {
 }
 
 // 時間帯ごとの出題リストを作る
-function buildSession(slot) {
-  const t = activeBookData();
-  const today = todayString();
-  const allIds = activeBookWords().map((w) => w.id);
-
-  // 復習が必要な単語(苦手度が高い順。同じ苦手度ならランダム)
-  const dueIds = shuffle(allIds.filter((id) => t.words[id] && t.words[id].due <= today));
-  dueIds.sort((a, b) => t.words[b].weak - t.words[a].weak);
+// records: 学習記録 / allIds: 対象の単語id(本の順)
+function composeSession(records, allIds, slot, today) {
+  // 復習が必要な単語
+  const dueIds = dueOrder(allIds.filter((id) => records[id] && records[id].due <= today), records);
 
   // まだ学習していない単語(本の順番どおり)
-  const newIds = allIds.filter((id) => !t.words[id]);
+  const newIds = allIds.filter((id) => !records[id]);
 
   const backlog = dueIds.length;
   let reviews = [];
@@ -1206,13 +1204,28 @@ function buildSession(slot) {
 
   return {
     slot: slot,
-    queue: reviews.concat(news), // 復習は苦手度の高い順、新単語は本の順番
+    queue: reviews.concat(news), // 復習は dueOrder の順、新単語は本の順番
     index: 0,
     log: [],
     reviewCount: reviews.length,
     newCount: news.length,
     backlog: backlog              // 作成時点の復習待ちの数
   };
+}
+
+// 復習の優先順: 苦手度が高い順 → 復習日が古い順 → 定着の段階が低い順。全部同じならランダム。
+// この順番だと、定着までの日数がランダムに左右されず、画面の見積もりと一致します。
+function dueOrder(ids, records) {
+  return shuffle(ids).sort((a, b) =>
+    records[b].weak - records[a].weak ||
+    records[a].due.localeCompare(records[b].due) ||
+    records[a].level - records[b].level
+  );
+}
+
+function buildSession(slot) {
+  const allIds = activeBookWords().map((w) => w.id);
+  return composeSession(activeBookData().words, allIds, slot, todayString());
 }
 
 // 今日の計画(日付が変わったら作り直す)
@@ -1398,6 +1411,28 @@ function renderTargetHome() {
   startWeakTrainingButton.textContent = weakIds.length
     ? "苦手特訓を始める（" + weakIds.length + "語）"
     : "苦手特訓（対象の単語はありません）";
+
+  renderMasteryEstimate();
+}
+
+// 全部定着するまでの最短日数
+function renderMasteryEstimate() {
+  const t = activeBookData();
+  const today = todayString();
+  const plan = t[activePlanKey()];
+  const ids = activeBookWords().map((w) => w.id);
+  const days = estimateMasteryDays({
+    records: t.words,
+    ids: ids,
+    today: today,
+    sessions: plan && plan.date === today ? plan.sessions : null,
+    amAvailable: isMorningStillAvailable(userData.testSlot, new Date().getHours())
+  });
+  const scope = activeVocabularyRange === "all" ? "全" : "選んだ範囲の";
+  masteryEstimate.textContent = masteryText(
+    scope + ids.length + "語", days, today,
+    ids.every((id) => t.words[id] && t.words[id].level >= MASTERED_LEVEL)
+  );
 }
 
 // ============================================================
