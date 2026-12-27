@@ -1,6 +1,11 @@
 // Build Up 1 名詞と冠詞(教科書 pp.16～17)の並べ替え問題
 // 正解は公式の解答ではありません(問題文・絵・Hints をもとに作成)。
 // LogicAndExpression-workbook.js のあとに読み込みます。
+//
+// Vision Quest WORKBOOK の「Lesson 2-2 動詞②」の次(Lesson 8 の前)に、
+// 「Build Up 1 名詞と冠詞」という1つのセクションとして差し込みます。
+// 大問ごとにセクションは分けず、ほかの問題と同じように1つのセクションにまとめています。
+// 問題ID(BU1-1-1 など)は学習記録のキーなので、あとから変えないでください。
 (function () {
   // [大問-番号, 日本語, 英文, ヒント, 解説, 別解]
   const data = [
@@ -31,17 +36,19 @@
     ["5-3", "バターはミルクからできている。", "Butter is made from milk.", "「バター」butter／be made from ～", "原料の形が変わるときは from。"],
     ["5-4", "先生は私たちに宿題をたくさん出した。", "Our teacher gave us a lot of homework.", "give＋人＋物", "homework は不可算名詞。"]
   ];
-  const titles = { 1: "空所補充", 2: "語句を補う", 3: "Description(絵)", 4: "並べ替え", 5: "英作文" };
 
-  WORKBOOKS["build-up-1"] = {
+  // label の「大問1-1」は、教科書のどの問題かを小さく表示するためのものです(セクションは分けません)。
+  const section = {
+    id: "bu1",
     title: "Build Up 1 名詞と冠詞",
-    sections: Object.keys(titles).map((n) => ({
-      id: "bu1-" + n,
-      title: "大問" + n + " " + titles[n],
-      problems: data.filter((d) => d[0].startsWith(n + "-")).map((d) => Object.assign(
-        { id: "BU1-" + d[0], label: "大問" + d[0], ja: d[1], answer: d[2], hint: d[3], explain: d[4] },
-        d[5] ? { alts: d[5] } : {}
-      ))
-    }))
+    problems: data.map((d) => Object.assign(
+      { id: "BU1-" + d[0], label: "大問" + d[0], ja: d[1], answer: d[2], hint: d[3], explain: d[4] },
+      d[5] ? { alts: d[5] } : {}
+    ))
   };
+
+  // Lesson 2-2 の次に差し込む(見つからないときは最後に置く。順番はテストで確認しています)
+  const sections = WORKBOOKS["vision-quest"].sections;
+  const at = sections.findIndex((s) => s.id === "l2-2");
+  sections.splice(at < 0 ? sections.length : at + 1, 0, section);
 })();

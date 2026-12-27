@@ -57,7 +57,15 @@ test("数学Cの主な問題を、式から計算し直した値と照合する"
     "MV7-2": 2 * 3 + 5 * -2,
     "MV9-1": -(6 * 4) / 3,
     "MV14-T": 3,
-    "MV16": Math.sqrt(2 - 2 * 4 + 16)
+    "MV16": Math.sqrt(2 - 2 * 4 + 16),
+    "MV3-1S": 2,
+    "MV3-1T": 1,
+    "MV3-2S": 3 / 26,
+    "MV3-2T": 15 / 13,
+    "MV4-1": 6,
+    "MV10": 2 / 3,
+    "MV14-M": Math.sqrt(45),
+    "MV17-X": -3,
   };
   for (const [id, value] of Object.entries(expected)) {
     const p = list.find((x) => x.id === id);

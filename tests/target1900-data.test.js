@@ -1,4 +1,5 @@
 // ターゲット1900の単語データと、4択用の単語プールが壊れていないかを確かめる。
+// (data-integrity.test.js の重複していた部分を、ここにまとめました)
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadApp } = require("./helpers/dom.js");
@@ -11,9 +12,9 @@ async function load() {
   return { words, pool, distractors };
 }
 
-test("見出し番号が1から連続していて、単語が重複していない", async () => {
+test("1900語が、見出し番号1から連続して並び、単語が重複していない", async () => {
   const { words } = await load();
-  assert.ok(words.length > 0);
+  assert.equal(words.length, 1900);
   words.forEach((w, i) => assert.equal(w.id, i + 1, "番号が飛んでいます: " + w.word));
   assert.equal(new Set(words.map((w) => w.word)).size, words.length, "単語が重複しています");
 });
@@ -36,6 +37,14 @@ test("4択用の単語プールは、出題する単語をすべて含み、重�
   assert.deepEqual(missing, [], "プールにない出題単語: " + missing.join(", "));
   const wordSet = new Set(words.map((w) => w.word));
   assert.ok(distractors.every((d) => !wordSet.has(d)), "まちがい専用語に出題単語が混ざっています");
+});
+
+test("4択用の単語プール(1900語)は、出題用データと同じ順番で対応し、まちがい専用の語は0", async () => {
+  const { words, pool, distractors } = await load();
+  assert.equal(pool.length, 1900);
+  const mismatch = words.filter((w, i) => pool[i] !== w.word).map((w) => w.id + ":" + w.word);
+  assert.deepEqual(mismatch, [], "words-pool.js と target1900-words.js で単語が食い違っています");
+  assert.deepEqual(distractors, [], "全語を入れたので、まちがい専用の単語は 0 のはずです");
 });
 
 test("4択は正解1つ+同じ単語を含まない3つになる(全単語)", async () => {

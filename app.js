@@ -360,7 +360,6 @@ const learningMenus = {
       icon: "📚",
       children: [
         { title: "Vision Quest WORKBOOK", icon: "📕", workbook: "vision-quest" },
-        { title: "Build Up 1 名詞と冠詞", icon: "📘", workbook: "build-up-1" },
         { title: "View Point Basic", icon: "📗" },
         { title: "期末対策プリント", icon: "🗒️" }
       ]
