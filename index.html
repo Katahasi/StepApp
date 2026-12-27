@@ -125,10 +125,10 @@
           <small>Social Studies</small>
         </button>
 
-        <button class="subject" data-subject="その他">
+        <button class="subject" data-subject="副教科">
           <span class="subject-icon">📝</span>
-          <span>その他</span>
-          <small>Others</small>
+          <span>副教科</span>
+          <small>Electives</small>
         </button>
 
       </section>
@@ -414,98 +414,97 @@
     <!-- ⑥ ターゲット1900 ホーム画面 -->
     <section id="target-screen" hidden>
 
-      <button id="target-back-button" class="back-button">
-        ← 単語帳に戻る
-      </button>
+      <button id="target-back-button" class="back-button">← 単語帳に戻る</button>
 
       <section class="welcome">
         <p id="target-date-label">英語 ＞ 単語帳</p>
         <h2 id="target-book-title">ターゲット1900</h2>
       </section>
 
-      <div id="custom-range-panel" class="panel">
-        <h3>📝 テスト特化モード</h3>
-        <p class="note">指定した番号の単語だけを学習します。学習記録は全範囲と共通です。</p>
-        <div id="custom-range-rows"></div>
-        <p id="custom-range-message" class="note" aria-live="polite"></p>
-        <div class="button-row">
+      <div id="target-tabs" class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-tab="today" aria-selected="true">今日の学習</button>
+        <button class="tab" role="tab" data-tab="status" aria-selected="false">単語の学習状況/苦手特訓</button>
+        <button class="tab" role="tab" data-tab="test" aria-selected="false">テスト用</button>
+      </div>
+
+      <!-- タブ1: 今日の学習 -->
+      <div id="tab-today" class="tab-panel" role="tabpanel">
+        <div class="panel">
+          <h3>今日の学習</h3>
+          <p id="slot-banner" class="slot-banner"></p>
+          <p id="today-summary" class="panel-main"></p>
+          <div class="progress"><div id="today-progress-bar" class="progress-bar"></div></div>
+          <p id="today-detail" class="note"></p>
+          <p id="session-overview" class="note"></p>
+          <button id="start-quiz-button" class="primary-button">学習を始める</button>
+          <p class="note">
+            学習できる時間: 午前 6:00〜12:00(復習)／ 夕方 17:00〜24:00(新しい単語)。
+            どちらも1セット5問を、最大6セット(30問)まで進められます。
+          </p>
+        </div>
+        <div id="custom-range-panel" class="panel">
+          <h3>📝 テスト特化モード</h3>
+          <p class="note">指定した番号の単語だけを学習します。学習記録は全範囲と共通です。</p>
+          <div id="custom-range-rows"></div>
+          <p id="custom-range-message" class="note" aria-live="polite"></p>
+          <div class="button-row">
           <button id="custom-range-add" class="secondary-button">範囲を追加</button>
           <button id="custom-range-start" class="primary-button">この範囲で学習</button>
           <button id="custom-range-exit" class="secondary-button" hidden>全範囲に戻る</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>全部定着するまで</h3>
+          <p id="mastery-estimate" class="panel-main" aria-live="polite"></p>
+          <p class="note">
+            今の学習記録をもとに、午前と夕方の学習を毎日すべて行い、全問を最初の回答で正解した場合の目安です。
+            苦手特訓や、ほかの範囲の学習は計算に入れていません。
+          </p>
         </div>
       </div>
 
-      <div class="panel">
-        <h3>今日の学習</h3>
-        <p id="slot-banner" class="slot-banner"></p>
-        <p id="today-summary" class="panel-main"></p>
-        <div class="progress">
-          <div id="today-progress-bar" class="progress-bar"></div>
+
+
+      <!-- タブ2: 単語の学習状況 -->
+      <div id="tab-status" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel">
+          <h3>単語の学習状況</h3>
+          <div class="stats">
+            <button class="stat" data-filter="learned"><strong id="stat-learned">0</strong><small>学習済み</small></button>
+            <button class="stat" data-filter="mastered"><strong id="stat-mastered">0</strong><small>定着</small></button>
+            <button class="stat" data-filter="weak"><strong id="stat-weak">0</strong><small>苦手</small></button>
+            <button class="stat" data-filter="due"><strong id="stat-due">0</strong><small>復習待ち</small></button>
+          </div>
+          <p class="note">
+            数字をタップすると、その単語の一覧が見られます。
+            定着＝連続で4回正解した単語。苦手＝苦手度4以上の単語。
+          </p>
+          <button id="open-words-button" class="secondary-button">単語ごとの状況を見る</button>
+          <button id="start-weak-training-button" class="secondary-button">苦手特訓を始める</button>
+          <p class="note">
+            苦手特訓は「練習」です。復習日が来ていない単語に正解しても、復習日や定着は進みません。
+            間違えたときだけ記録に反映され、復習が早まります。定着は、復習日に思い出せた回数で進みます。
+          </p>
         </div>
-        <p id="today-detail" class="note"></p>
-        <p id="session-overview" class="note"></p>
-        <button id="start-quiz-button" class="primary-button">学習を始める</button>
-        <p class="note">
-          学習できる時間: 午前 6:00〜12:00(復習)／ 夕方 17:00〜24:00(新しい単語)。
-          どちらも1セット5問を、最大6セット(30問)まで進められます。
-        </p>
       </div>
 
-      <div class="panel">
-        <h3>全部定着するまで</h3>
-        <p id="mastery-estimate" class="panel-main" aria-live="polite"></p>
-        <p class="note">
-          今の学習記録をもとに、午前と夕方の学習を毎日すべて行い、全問を最初の回答で正解した場合の目安です。
-          苦手特訓や、ほかの範囲の学習は計算に入れていません。
-        </p>
-      </div>
-
-      <div class="panel">
-        <h3>単語の状況</h3>
-        <div class="stats">
-          <button class="stat" data-filter="learned">
-            <strong id="stat-learned">0</strong>
-            <small>学習済み</small>
-          </button>
-          <button class="stat" data-filter="mastered">
-            <strong id="stat-mastered">0</strong>
-            <small>定着</small>
-          </button>
-          <button class="stat" data-filter="weak">
-            <strong id="stat-weak">0</strong>
-            <small>苦手</small>
-          </button>
-          <button class="stat" data-filter="due">
-            <strong id="stat-due">0</strong>
-            <small>復習待ち</small>
-          </button>
-        </div>
-        <p class="note">
-          数字をタップすると、その単語の一覧が見られます。
-          定着＝連続で4回正解した単語。苦手＝苦手度4以上の単語。
-        </p>
-        <button id="open-words-button" class="secondary-button">単語ごとの状況を見る</button>
-        <button id="start-weak-training-button" class="secondary-button">苦手特訓を始める</button>
-        <p class="note">
-          苦手特訓は「練習」です。復習日が来ていない単語に正解しても、復習日や定着は進みません。
-          間違えたときだけ記録に反映され、復習が早まります。定着は、復習日に思い出せた回数で進みます。
-        </p>
-      </div>
-
-      <div class="panel">
-        <h3>テスト用</h3>
-        <p class="note">試作中の動作確認用です。日付を進めると、忘却曲線にもとづく復習が出題されます。時間帯を固定すると、時間外でも午前・夕方の出題を試せます。</p>
-        <div class="button-row">
-          <button id="advance-day-button" class="secondary-button">日付を1日進める</button>
-          <button id="reset-day-button" class="secondary-button">日付を元に戻す</button>
-          <button id="toggle-slot-button" class="secondary-button">時間帯: 自動</button>
-          <button id="reset-target-button" class="secondary-button danger" hidden>記録をリセット</button>
-          <button id="back-day-button" class="secondary-button">日付を1日戻す</button>
+      <!-- タブ3: テスト用 -->
+      <div id="tab-test" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel">
+          <h3>テスト用</h3>
+          <p class="note">試作中の動作確認用です。日付を進めると、忘却曲線にもとづく復習が出題されます。時間帯を固定すると、時間外でも午前・夕方の出題を試せます。</p>
+          <div class="button-row">
+            <button id="advance-day-button" class="secondary-button">日付を1日進める</button>
+            <button id="back-day-button" class="secondary-button">日付を1日戻す</button>
+            <button id="reset-day-button" class="secondary-button">日付を元に戻す</button>
+            <button id="toggle-slot-button" class="secondary-button">時間帯: 自動</button>
+            <button id="reset-target-button" class="secondary-button danger" hidden>記録をリセット</button>
+          </div>
         </div>
       </div>
 
     </section>
-
 
     <!-- ⑥-2 単語の状況(一覧)画面 -->
     <section id="words-screen" hidden>

@@ -259,6 +259,7 @@ let activeVocabularyBook = "target1900";
 let activeVocabularyRange = "all"; // "all" / "test"
 let targetReturnTo = showVocabulary;
 let activeSessionOverride = null; // 苦手特訓用の一時セッション
+let activeTargetTab = "today";   // 単語帳ホームで開いているタブ("today" / "status" / "test")
 
 // 古文単語をTarget 1900と同じデータ形式へ変換し、同じ学習エンジンを使用する。
 const KOBUN315_BOOK_WORDS = KOBUN315_WORDS.map((source, index) => ({
@@ -329,7 +330,8 @@ const courses = {
   "英語": ["英語コミュニケーション", "論理・表現"],
   "数学": ["数学Ⅰ", "数学Ⅱ", "数学Ⅲ", "数学A", "数学B", "数学C"],
   "理科": ["物理", "化学", "生物", "地学"],
-  "社会": ["地理", "歴史", "公民"]
+  "社会": ["地理", "歴史", "公民"],
+  "副教科": ["家庭科", "保健"],
 };
 
 // 英語の科目ごとの学習メニュー
@@ -917,6 +919,7 @@ function showList(parent) {
         activeVocabularyBook = "kobun315";
         activeVocabularyRange = "test";
         targetReturnTo = () => showList(parent);
+        activeTargetTab = "today";
         showTargetHome();
       } else if (child.workbook || child.physicsWorkbook) {
         // ワークブック（英語の並べ替え / 物理の数式入力）
@@ -1270,6 +1273,21 @@ function maskMeaning(word) {
 // ============================================================
 // ターゲット1900 ホーム
 // ============================================================
+const targetTabButtons = document.querySelectorAll("#target-tabs .tab");
+const TARGET_TAB_PANELS = { today: "tab-today", status: "tab-status", test: "tab-test" };
+
+function showTargetTab(name) {
+  if (!TARGET_TAB_PANELS[name]) name = "today";
+  activeTargetTab = name;
+  targetTabButtons.forEach((button) => {
+    const on = button.dataset.tab === name;
+    button.classList.toggle("active", on);
+    button.setAttribute("aria-selected", on ? "true" : "false");
+  });
+  Object.keys(TARGET_TAB_PANELS).forEach((key) => {
+    document.getElementById(TARGET_TAB_PANELS[key]).hidden = key !== name;
+  });
+}
 
 function showTargetHome() {
   activeSessionOverride = null;
@@ -1278,6 +1296,7 @@ function showTargetHome() {
     : "← 単語帳に戻る";
   hideAllScreens();
   targetScreen.hidden = false;
+  showTargetTab(activeTargetTab);
   renderRangePanel();
   renderTargetHome();
   window.scrollTo(0, 0);
@@ -1483,6 +1502,7 @@ function createTag(text, className) {
 }
 
 function showWordStatus(filter) {
+  activeTargetTab = "status";
   wordFilter = filter || "all";
   wordsBackButton.textContent = activeBookBackLabel();
 
@@ -1647,6 +1667,7 @@ function startWeakTraining() {
 }
 
 function startQuiz() {
+  activeTargetTab = "today";
   let session;
   if (activeSessionOverride) {
     session = activeSessionOverride;
@@ -2892,6 +2913,7 @@ document.querySelectorAll("[data-vocabulary]").forEach((button) => {
     activeVocabularyBook = button.dataset.vocabulary === "重要古文単語315" ? "kobun315" : "target1900";
     activeVocabularyRange = "all";
     targetReturnTo = showVocabulary;
+    activeTargetTab = "today";
     showTargetHome();
   });
 });
@@ -2976,6 +2998,10 @@ resetTargetButton.addEventListener("click", () => {
   resetBookRecords(userData, activeVocabularyBook, activeVocabularyRange);
   saveUserData();
   renderTargetHome();
+});
+
+targetTabButtons.forEach((button) => {
+  button.addEventListener("click", () => showTargetTab(button.dataset.tab));
 });
 
 // クイズ
