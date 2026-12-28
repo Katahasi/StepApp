@@ -151,6 +151,9 @@ const customRangeAdd = document.getElementById("custom-range-add");
 const customRangeStart = document.getElementById("custom-range-start");
 const customRangeExit = document.getElementById("custom-range-exit");
 const customRangeMessage = document.getElementById("custom-range-message");
+const customRangeToggle = document.getElementById("custom-range-toggle");
+const customDeadlineInput = document.getElementById("custom-deadline-input");
+const deadlineSummary = document.getElementById("deadline-summary");
 
 // 単語の状況(一覧)
 const wordsBackButton = document.getElementById("words-back-button");
@@ -298,6 +301,12 @@ function activeBookWords() {
 function activePlanKey() {
   if (activeVocabularyRange === "custom") return "customPlan";
   return isKobunBook() && activeVocabularyRange === "test" ? "testPlan" : "plan";
+}
+// テスト特化モードで期限があるときだけ、その日付を返す
+function activeDeadline() {
+  if (activeVocabularyRange !== "custom") return null;
+  const d = activeBookData().deadline;
+  return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
 }
 function activeBookWordsById() {
   return isKobunBook() ? kobunWordsById : wordsById;
@@ -523,7 +532,8 @@ function normalizeKobunData(source, dayOffset) {
   const testPlan = source.testPlan && source.testPlan.sessions ? source.testPlan : null;
   return {
     version: KOBUN315_VERSION, words, plan, testPlan,
-    ranges: source.ranges || [], customPlan: source.customPlan || null
+    ranges: source.ranges || [], customPlan: source.customPlan || null,
+    deadline: source.deadline || null
   };
 }
 
@@ -560,7 +570,8 @@ function loadUserData(name) {
       words: t.words || {},
       plan: t.plan || null,
       ranges: t.ranges || [],
-      customPlan: t.customPlan || null
+      customPlan: t.customPlan || null,
+      deadline: t.deadline || null
     },
     kobun315,
     workbook: data.workbook || {}
@@ -638,13 +649,16 @@ function addRangeRow(from, to) {
 }
 
 function renderRangePanel() {
-  customRangePanel.hidden = activeVocabularyRange === "test";
+  customRangeToggle.hidden = activeVocabularyRange === "test";
+  customRangeToggle.textContent =
+    activeVocabularyRange === "custom" ? "📝 テスト特化モード(ON)" : "📝 テスト特化モード";
   customRangeExit.hidden = activeVocabularyRange !== "custom";
   customRangeMessage.textContent = "";
   customRangeRows.innerHTML = "";
   const saved = activeBookData().ranges || [];
   saved.forEach(([from, to]) => addRangeRow(from, to));
   for (let i = saved.length; i < 2; i++) addRangeRow();
+  customDeadlineInput.value = activeBookData().deadline || "";
 }
 
 function startCustomRange() {
@@ -657,10 +671,17 @@ function startCustomRange() {
     customRangeMessage.textContent = result.error;
     return;
   }
+  const deadline = customDeadlineInput.value.trim() || null;
+  if (deadline && !(deadline > todayString())) {
+    customRangeMessage.textContent = "期限は明日以降の日付にしてください(空欄なら期限なし)。";
+    return;
+  }
   const book = activeBookData();
-  if (JSON.stringify(book.ranges) !== JSON.stringify(result.ranges)) {
+  const sameRanges = JSON.stringify(book.ranges) === JSON.stringify(result.ranges);
+  if (!sameRanges || (book.deadline || null) !== deadline) {
     book.ranges = result.ranges;
-    book.customPlan = null; // 範囲を変えたら、今日の出題を作り直す
+    book.deadline = deadline;
+    book.customPlan = null;
   }
   activeVocabularyRange = "custom";
   saveUserData();
@@ -918,8 +939,8 @@ function showList(parent) {
       if (child.vocabulary === "kobun315-test") {
         activeVocabularyBook = "kobun315";
         activeVocabularyRange = "test";
-        targetReturnTo = () => showList(parent);
         activeTargetTab = "today";
+        targetReturnTo = () => showList(parent);
         showTargetHome();
       } else if (child.workbook || child.physicsWorkbook) {
         // ワークブック（英語の並べ替え / 物理の数式入力）
@@ -962,6 +983,7 @@ function showDetail(title, trail, returnTo, returnLabel) {
 
 // 単語帳一覧画面(最初の画面の単語帳。ターゲット1900はここから開く)
 function showVocabulary() {
+  activeTargetTab = "today";
   hideAllScreens();
   vocabularyScreen.hidden = false;
   window.scrollTo(0, 0);
@@ -1179,8 +1201,7 @@ function newTargetFor(backlog) {
 
 // 時間帯ごとの出題リストを作る
 // records: 学習記録 / allIds: 対象の単語id(本の順)
-function composeSession(records, allIds, slot, today) {
-  // 復習が必要な単語
+function composeSession(records, allIds, slot, today, deadline) {  // 復習が必要な単語
   const dueIds = dueOrder(allIds.filter((id) => records[id] && records[id].due <= today), records);
 
   // まだ学習していない単語(本の順番どおり)
@@ -1195,7 +1216,12 @@ function composeSession(records, allIds, slot, today) {
     reviews = dueIds.slice(0, DAILY_MAX);
   } else {
     // 夕方: 新単語。数は、残っている復習待ちの数に応じて調整する
-    const newCount = Math.min(newIds.length, newTargetFor(backlog));
+    let newCount = Math.min(newIds.length, newTargetFor(backlog));
+    if (deadline && deadline >= today) {
+      const plan = deadlinePlan(today, deadline, newIds.length);
+      const quota = plan.perDay === null ? DAILY_MAX : plan.perDay;
+      newCount = Math.min(newIds.length, DAILY_MAX, Math.max(newCount, quota));
+    }
     news = newIds.slice(0, newCount);
 
     // 新単語を出せない日(復習が多すぎる日・単語を学び終えた日)は復習にあてる
@@ -1227,8 +1253,7 @@ function dueOrder(ids, records) {
 
 function buildSession(slot) {
   const allIds = activeBookWords().map((w) => w.id);
-  return composeSession(activeBookData().words, allIds, slot, todayString());
-}
+  return composeSession(activeBookData().words, allIds, slot, todayString(), activeDeadline());}
 
 // 今日の計画(日付が変わったら作り直す)
 function ensureDay() {
@@ -1289,6 +1314,14 @@ function showTargetTab(name) {
   });
 }
 
+targetTabButtons.forEach((button) => {
+  button.addEventListener("click", () => showTargetTab(button.dataset.tab));
+});
+customRangeToggle.addEventListener("click", () => {
+  customRangePanel.hidden = !customRangePanel.hidden;
+  if (!customRangePanel.hidden) customRangePanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
 function showTargetHome() {
   activeSessionOverride = null;
   targetBackButton.textContent = activeVocabularyRange === "test"
@@ -1297,6 +1330,7 @@ function showTargetHome() {
   hideAllScreens();
   targetScreen.hidden = false;
   showTargetTab(activeTargetTab);
+  customRangePanel.hidden = true;s
   renderRangePanel();
   renderTargetHome();
   window.scrollTo(0, 0);
@@ -1393,6 +1427,9 @@ function renderTargetHome() {
         if (session.backlog > 0) {
           detail += " 未消化の復習が " + session.backlog + " 問あるため、新単語の数を調整しています。";
         }
+        if (activeDeadline() && session.newCount > newTargetFor(session.backlog)) {
+          detail += " 期限に間に合わせるため、新単語を多めにしています。";
+        }
       } else {
         detail =
           "復習待ちが " + session.backlog + " 問あるため、今夜は復習を優先します(" +
@@ -1439,18 +1476,22 @@ function renderMasteryEstimate() {
   const today = todayString();
   const plan = t[activePlanKey()];
   const ids = activeBookWords().map((w) => w.id);
-  const days = estimateMasteryDays({
+  const options = {
     records: t.words,
     ids: ids,
     today: today,
     sessions: plan && plan.date === today ? plan.sessions : null,
     amAvailable: isMorningStillAvailable(userData.testSlot, new Date().getHours())
-  });
+  };
+  const allMastered = ids.every((id) => t.words[id] && t.words[id].level >= MASTERED_LEVEL);
   const scope = activeVocabularyRange === "all" ? "全" : "選んだ範囲の";
   masteryEstimate.textContent = masteryText(
-    scope + ids.length + "語", days, today,
-    ids.every((id) => t.words[id] && t.words[id].level >= MASTERED_LEVEL)
+    scope + ids.length + "語", estimateMasteryDays(options), today, allMastered
   );
+  const deadline = activeDeadline();
+  deadlineSummary.textContent = deadline
+    ? deadlineText(deadline, today, estimateMasteryDays(Object.assign({}, options, { deadline })), allMastered)
+    : "";
 }
 
 // ============================================================

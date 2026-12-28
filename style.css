@@ -1040,3 +1040,10 @@ footer {
   color: #5a5f75; font-size: 13px; font-weight: bold; font-family: inherit; cursor: pointer; transition: 0.2s;
 }
 .tab.active { background: white; color: #4f52d9; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; padding: 4px; background: #e9eaf0; border-radius: 14px; }
+.tab { flex: 1; padding: 10px 6px; border: none; border-radius: 11px; background: transparent;
+  color: #5a5f75; font-size: 13px; font-weight: bold; font-family: inherit; cursor: pointer; }
+.tab.active { background: white; color: #4f52d9; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+.mastery-line { margin: 14px 0 4px; font-size: 15px; }
+#custom-range-panel { margin-top: 14px; background: #fafbff; }
