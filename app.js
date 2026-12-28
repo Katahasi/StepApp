@@ -702,6 +702,7 @@ function rewindTestDate(data, realToday) {
   let shifted = 0;
   [data.target1900, data.kobun315].forEach((book) => {
     Object.values((book && book.words) || {}).forEach((s) => {
+      if (typeof s.credit === "string" && s.credit > realToday) s.credit = realToday;
       if (typeof s.last !== "string" || typeof s.due !== "string" || s.last <= realToday) return;
       const shift = diffDays(realToday, s.last);
       s.last = realToday;
@@ -741,6 +742,7 @@ function todayString() {
 function shiftRecordsBack(words, day) {
   Object.keys(words || {}).forEach((id) => {
     const s = words[id];
+    if (s && s.credit === day) s.credit = addDays(s.credit, -1);
     if (s && s.last === day && s.due) {
       s.last = addDays(s.last, -1);
       s.due = addDays(s.due, -1);
@@ -1330,7 +1332,7 @@ function showTargetHome() {
   hideAllScreens();
   targetScreen.hidden = false;
   showTargetTab(activeTargetTab);
-  customRangePanel.hidden = true;s
+  customRangePanel.hidden = true;
   renderRangePanel();
   renderTargetHome();
   window.scrollTo(0, 0);
@@ -1485,13 +1487,10 @@ function renderMasteryEstimate() {
   };
   const allMastered = ids.every((id) => t.words[id] && t.words[id].level >= MASTERED_LEVEL);
   const scope = activeVocabularyRange === "all" ? "全" : "選んだ範囲の";
-  masteryEstimate.textContent = masteryText(
-    scope + ids.length + "語", estimateMasteryDays(options), today, allMastered
-  );
   const deadline = activeDeadline();
-  deadlineSummary.textContent = deadline
-    ? deadlineText(deadline, today, estimateMasteryDays(Object.assign({}, options, { deadline })), allMastered)
-    : "";
+  const days = estimateMasteryDays(Object.assign({}, options, { deadline }));
+  masteryEstimate.textContent = masteryText(scope + ids.length + "語", days, today, allMastered);
+  deadlineSummary.textContent = deadline ? deadlineText(deadline, today, days, allMastered) : "";
 }
 
 // ============================================================
@@ -2691,28 +2690,28 @@ function parsePhysicsExpression(raw) {
     return value;
   }
   function term() {
-    let value = power();
+    let value = unary();
     while (peek() === "*" || peek() === "/") {
-      const op = take(), right = power();
+      const op = take(), right = unary();
       value = op === "*" ? value * right : value / right;
     }
     return value;
   }
   function power() {
-    const value = unary();
-    if (peek() === "^") { take(); return Math.pow(value, power()); }
+    const value = primary();
+    if (peek() === "^") { take(); return Math.pow(value, unary()); }
     return value;
   }
   function unary() {
     if (peek() === "+") { take(); return unary(); }
     if (peek() === "-") { take(); return -unary(); }
-    return primary();
+    return power();
   }
   function primary() {
     const token = take();
     if (token === "pi") return Math.PI;
     if (token === "sqrt") {
-      const v = unary();
+      const v = primary();
       return v < 0 ? NaN : Math.sqrt(v);
     }
     if (token === "(") {

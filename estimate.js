@@ -60,5 +60,4 @@ function deadlineText(deadline, today, days, alreadyMastered) {
   if (left < 0) return "期限 " + deadline + ": 期限を過ぎています";
   const head = "期限 " + deadline + "(あと " + left + " 日): ";
   if (days !== null && days <= left) return head + "間に合います";
-  return head + "間に合いません" + (days === null ? "" : "(定着は最短で " + addDays(today, days) + ")");
-}
+  return head + "期限が短すぎます。このままでは間に合いません" + (days === null ? "" : "(定着は最短で " + addDays(today, days) + ")");}

@@ -122,7 +122,7 @@ test("数式の読み取り: 有効な式と無効な式", () => {
   for (const bad of ["", "2+", "(1", "1/0", "alert(1)"]) assert.equal(parse(bad), null, bad);
 });
 
-test("数式の読み取り: -2^2 は -4", { todo: "符号より累乗を先に計算する" }, () => {
+test("数式の読み取り: -2^2 は -4", () => {
   const { run } = load();
   assert.equal(run('parsePhysicsExpression("-2^2")'), -4);
 });
