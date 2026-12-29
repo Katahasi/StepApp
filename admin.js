@@ -284,6 +284,7 @@ const ADMIN_LOCK_MS = 30000;                  // ロックする時間(ミリ秒
     }
     if (kind === "workbook" || kind === "all") {
       data.workbook = {};
+      data.practice = defaultPractice();
     }
 
     saveDataFor(name, data);

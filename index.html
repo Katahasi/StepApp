@@ -241,6 +241,18 @@
         <h2 id="workbook-title">Vision Quest WORKBOOK</h2>
       </section>
 
+      <div id="practice-panel" class="panel" hidden>
+        <h3>今日の練習</h3>
+        <p id="practice-summary" class="note"></p>
+        <label class="note" for="practice-count">1日の問題数</label>
+        <select id="practice-count" class="text-input">
+          <option value="5">5問</option><option value="10">10問</option><option value="15">15問</option><option value="20">20問</option>
+        </select>
+        <p class="note">出題する単元(タップで切り替え)</p>
+        <div id="practice-units" class="chips"></div>
+        <button id="practice-start" class="primary-button">今日の練習を始める</button>
+      </div>
+
       <!-- 苦手特訓 -->
       <div id="workbook-training" class="panel training-panel">
         <h3>🔥 苦手特訓</h3>
@@ -671,6 +683,7 @@
   <script src="Subjects/Physics/Physics-figures.js"></script>
   <script src="Subjects/Math/MathC-prints.js"></script>
   <script src="estimate.js"></script>
+  <script src="Subjects/Math/MathA-practice.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
 

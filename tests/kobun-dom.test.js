@@ -197,7 +197,7 @@ test("シナリオ4: 管理者画面で古文の記録だけをリセットで�
   a.click("admin-open-button");
   a.$("admin-password-input").value = "test-pass";
   a.click("admin-login-button");
-  await a.flush();
+  for (let i = 0; i < 100 && a.$("admin-panel").hidden; i++) await a.flush();
   assert.equal(a.$("admin-panel").hidden, false, "ログインできていません: " + a.$("admin-login-message").textContent);
   assert.match(a.$("admin-user-summary").textContent, /古文単語315: 5 語を学習済み/);
   assert.match(a.$("admin-user-summary").textContent, /ターゲット1900: 5 語を学習済み/);

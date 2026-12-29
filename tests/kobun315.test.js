@@ -152,12 +152,12 @@ test("テスト範囲は41〜80番と290〜315番の66語だけを対象にす�
 
 test("全315語とテスト範囲の出題計画は別々に保持する", () => {
   const vm = require("node:vm");
-  const activePlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + ")", {
+  const activePlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + "\n)", {
     isKobunBook: () => true,
     activeVocabularyRange: "test"
   });
   assert.equal(activePlanKey(), "testPlan");
-  const allPlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + ")", {
+  const allPlanKey = vm.runInNewContext("(" + functionBody("activePlanKey") + "\n)", {
     isKobunBook: () => true,
     activeVocabularyRange: "all"
   });

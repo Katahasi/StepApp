@@ -406,6 +406,16 @@ const learningMenus = {
       ]
     }
   ],
+  "数学A": [
+    {
+      title: "教科書・プリント",
+      sub: "Textbook & Prints",
+      icon: "📚",
+      children: [
+        { title: "3TRIAL", sub: "練習問題(基本・応用・発展)", icon: "📘", workbook: "math-a-practice" }
+      ]
+    }
+  ],
   "数学C": [
     {
       title: "プリント",
@@ -543,7 +553,8 @@ function defaultUserData() {
     testSlot: null, // テスト用: null(自動) / "am" / "pm"
     target1900: defaultTargetData(),
     kobun315: defaultKobunData(),
-    workbook: {}    // ワークブックの記録(ワークブックごと)
+    workbook: {},   // ワークブックの記録(ワークブックごと)
+    practice: defaultPractice()
   };
 }
 
@@ -558,6 +569,7 @@ function loadUserData(name) {
   if (t.version !== TARGET1900_VERSION) {
     const fresh = defaultUserData();
     fresh.workbook = data.workbook || {};
+    fresh.practice = defaultPractice(data.practice);
     fresh.kobun315 = kobun315;
     return fresh;
   }
@@ -574,7 +586,8 @@ function loadUserData(name) {
       deadline: t.deadline || null
     },
     kobun315,
-    workbook: data.workbook || {}
+    workbook: data.workbook || {},
+    practice: defaultPractice(data.practice)
   };
 }
 
@@ -700,7 +713,7 @@ function resetWordRecord(book, id) {
 function rewindTestDate(data, realToday) {
   if (!data || !data.dayOffset) return 0;
   let shifted = 0;
-  [data.target1900, data.kobun315].forEach((book) => {
+  [data.target1900, data.kobun315, { words: data.practice && data.practice.items }].forEach((book) => {
     Object.values((book && book.words) || {}).forEach((s) => {
       if (typeof s.credit === "string" && s.credit > realToday) s.credit = realToday;
       if (typeof s.last !== "string" || typeof s.due !== "string" || s.last <= realToday) return;
@@ -711,6 +724,7 @@ function rewindTestDate(data, realToday) {
     });
   });
   data.dayOffset = 0;
+  if (data.practice) data.practice.plan = null;
   return shifted;
 }
 
@@ -760,6 +774,8 @@ function stepBackOneDay() {
     userData.kobun315.testPlan = null;
     userData.kobun315.customPlan = null;
   }
+  shiftRecordsBack(userData.practice.items, day);
+  userData.practice.plan = null;
   userData.dayOffset -= 1;
   userData.target1900.plan = null;
   userData.target1900.customPlan = null;
@@ -887,7 +903,7 @@ function showCourses(subject) {
       selectedCourse = course;
 
       if (subject === "英語" || (subject === "理科" && course === "物理") ||
-         (subject === "国語" && course === "古典")||(subject === "数学" && course === "数学C")) {
+         (subject === "国語" && course === "古典")||(subject === "数学" && course === "数学C")||(subject === "数学" && course === "数学A")) {
         showLearningMenu();
       } else {
         alert(subject + "・" + course + "を選択しました！");
@@ -2116,6 +2132,7 @@ function renderWorkbook() {
   const wb = WORKBOOKS[activeWorkbookId];
   const rec = getWorkbookRecord(activeWorkbookId);
 
+  renderPracticePanel();
   workbookTitle.textContent = wb.title;
   workbookSections.innerHTML = "";
 
@@ -2811,6 +2828,7 @@ function finishPhysics(gaveUp, selfChecked) {
     weak: after, hintUsed: physicsQuiz.hintUsed,
     gaveUp: gaveUp, selfChecked: !!selfChecked
   };
+  if (activeWorkbookId === PRACTICE_ID) recordPractice(userData.practice, p, clean, todayString());
   saveUserData();
 
   physicsQuiz.phase = "result";
